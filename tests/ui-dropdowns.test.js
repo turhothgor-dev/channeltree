@@ -280,3 +280,125 @@ test("el nombre del canal con <b> aparece literal en el aviso", async () => {
   assert.strictEqual(toast.querySelector("b"), null);
   assert.match(toast.textContent, /<b>X<\/b>/);
 });
+
+// Plan 2026-12-02 (ADR 0053): la rueda desplaza la lista, no la página.
+const SUBSCRIPTION_LIST = ".youtube-groups__subscription-groups";
+const PLAYLIST_LIST = ".youtube-groups__playlist-choices";
+
+/** Simula la maquetación que jsdom no tiene: alto y scrollTop de la lista. */
+function fakeScrollableList(list) {
+  let top = 0;
+  Object.defineProperty(list, "clientHeight", { value: 100 });
+  Object.defineProperty(list, "scrollHeight", { value: 1000 });
+  Object.defineProperty(list, "scrollTop", {
+    get: () => top,
+    set: (value) => {
+      top = value;
+    },
+  });
+}
+
+/** Despacha una rueda sobre `target` y devuelve si quedó cancelada. */
+function wheel(dom, target, init) {
+  const event = new dom.window.WheelEvent("wheel", {
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  target.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+test("la rueda sobre una casilla desplaza la lista de grupos y se cancela", async () => {
+  const dom = await loadWithCard();
+  await openDropdown(dom);
+  const list = dom.document.querySelector(SUBSCRIPTION_LIST);
+  fakeScrollableList(list);
+  const choice = list.querySelector("label");
+
+  assert.strictEqual(wheel(dom, choice, { deltaY: 3, deltaMode: 1 }), true);
+  assert.strictEqual(list.scrollTop, 48);
+
+  list.scrollTop = 0;
+  assert.strictEqual(wheel(dom, choice, { deltaY: 30, deltaMode: 0 }), true);
+  assert.strictEqual(list.scrollTop, 30);
+
+  list.scrollTop = 0;
+  assert.strictEqual(wheel(dom, choice, { deltaY: 1, deltaMode: 2 }), true);
+  assert.strictEqual(list.scrollTop, 100);
+});
+
+test("Ctrl + rueda sobre el desplegable no se cancela ni desplaza la lista", async () => {
+  const dom = await loadWithCard();
+  await openDropdown(dom);
+  const list = dom.document.querySelector(SUBSCRIPTION_LIST);
+  fakeScrollableList(list);
+
+  const prevented = wheel(dom, list.querySelector("label"), {
+    deltaY: 30,
+    ctrlKey: true,
+  });
+
+  assert.strictEqual(prevented, false);
+  assert.strictEqual(list.scrollTop, 0);
+});
+
+test("la rueda sobre Cancelar se cancela pero no desplaza la lista", async () => {
+  const dom = await loadWithCard();
+  await openDropdown(dom);
+  const list = dom.document.querySelector(SUBSCRIPTION_LIST);
+  fakeScrollableList(list);
+
+  const prevented = wheel(
+    dom,
+    dom.document.querySelector(".youtube-groups__subscription-cancel-button"),
+    { deltaY: 30 },
+  );
+
+  assert.strictEqual(prevented, true);
+  assert.strictEqual(list.scrollTop, 0);
+});
+
+test("la rueda sobre la tarjeta, fuera del desplegable, no se cancela", async () => {
+  const dom = await loadWithCard();
+  await openDropdown(dom);
+
+  const card = dom.document.querySelector(
+    "[data-youtube-groups-actions-host], ytd-rich-item-renderer, ytd-video-renderer",
+  );
+  assert.ok(card);
+  assert.strictEqual(wheel(dom, card, { deltaY: 30 }), false);
+});
+
+test("la rueda sobre el desplegable de listas desplaza su lista", async () => {
+  const dom = await loadWithCard();
+  dom.document.querySelector(".youtube-groups__playlist-button").click();
+  await dom.flush();
+  const list = dom.document.querySelector(PLAYLIST_LIST);
+  fakeScrollableList(list);
+
+  const prevented = wheel(dom, list, { deltaY: 3, deltaMode: 1 });
+
+  assert.strictEqual(prevented, true);
+  assert.strictEqual(list.scrollTop, 48);
+});
+
+test("las listas de los desplegables contienen el desplazamiento (overscroll-behavior)", () => {
+  const css = require("node:fs")
+    .readFileSync(
+      require("node:path").join(__dirname, "..", "ui", "dropdowns.css"),
+      "utf8",
+    )
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = css
+    .split("}")
+    .find(
+      (chunk) =>
+        chunk.includes(".youtube-groups__subscription-groups") &&
+        chunk.includes(".youtube-groups__playlist-choices") &&
+        chunk.includes("overflow-y"),
+    );
+
+  assert.ok(rule, "no se encuentra la regla de las listas");
+  assert.match(rule, /overscroll-behavior:\s*contain/);
+});

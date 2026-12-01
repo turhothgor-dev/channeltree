@@ -48,6 +48,7 @@
   gap: 5px;
   max-height: 140px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .youtube-groups__playlist-new {

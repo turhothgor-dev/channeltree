@@ -24,6 +24,39 @@ const YouTubeGroupsDropdowns = (() => {
   const HIDE_TITLE =
     "No mostrar sus vídeos en inicio, búsqueda y recomendaciones";
   const UNHIDE_TITLE = "Volver a mostrar sus vídeos";
+  const WHEEL_LINE_PX = 16;
+
+  /**
+   * Hace que la rueda sobre un desplegable desplace su lista y nunca la página
+   * (ADR 0053). Ctrl + rueda (zoom) y la rueda sin componente vertical pasan.
+   * @param {Element} container - Raíz del desplegable.
+   * @param {string} listSelector - Selector de la lista desplazable.
+   */
+  function containWheel(container, listSelector) {
+    container.addEventListener(
+      "wheel",
+      (event) => {
+        if (event.ctrlKey || event.deltaY === 0) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+
+        const list = container.querySelector(listSelector);
+        if (!list || !list.contains(event.target)) {
+          return;
+        }
+        let pixels = event.deltaY;
+        if (event.deltaMode === 1) {
+          pixels = event.deltaY * WHEEL_LINE_PX;
+        } else if (event.deltaMode === 2) {
+          pixels = event.deltaY * list.clientHeight;
+        }
+        list.scrollTop += pixels;
+      },
+      { passive: false },
+    );
+  }
 
   /**
    * Crea el componente de los desplegables.
@@ -352,6 +385,8 @@ const YouTubeGroupsDropdowns = (() => {
       </form>
     `;
 
+      containWheel(container, ".youtube-groups__subscription-groups");
+
       const form = container.querySelector(
         ".youtube-groups__subscription-groups-form",
       );
@@ -599,6 +634,8 @@ const YouTubeGroupsDropdowns = (() => {
       const createButton = container.querySelector(
         ".youtube-groups__playlist-dropdown-create",
       );
+
+      containWheel(container, ".youtube-groups__playlist-choices");
 
       // Los clics dentro del desplegable no deben llegar a YouTube
       container.addEventListener("click", (event) => {
