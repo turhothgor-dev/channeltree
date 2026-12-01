@@ -2,6 +2,7 @@
 
 - Estado: aceptada
 - Fecha: 2026-12-01
+- Modificado por: [0052](0052-selector-de-videos-por-fila-en-el-feed.md) (selector también en el feed)
 
 ## Contexto
 
@@ -31,7 +32,7 @@ redimensionar; según la versión, los vídeos van en filas `ytd-rich-grid-row` 
 ## Alternativas descartadas
 
 - Control propio insertado en la cabecera del feed de suscripciones: un punto de inserción más en el DOM de YouTube,
-  que cambia a menudo, y un segundo sitio de ajustes además del menú.
+  que cambia a menudo, y un segundo sitio de ajustes además del menú. Nota (2026-12-02): revisada en el ADR 0052.
 - Escribir `--ytd-rich-grid-items-per-row` en el `style` de `ytd-rich-grid-renderer` desde JS: YouTube lo reescribe
   al redimensionar y habría que vigilarlo con el observer.
 - Por defecto 3, 5 u 8: cambiaría el aspecto del feed a quien no toque nada.
