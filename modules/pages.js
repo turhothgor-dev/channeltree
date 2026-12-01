@@ -123,6 +123,24 @@ const YouTubeGroupsPages = (() => {
   }
 
   /**
+   * Número de vídeos por fila que se fuerza en esa página: solo en
+   * suscripciones y con 3, 5 u 8 (0 es «Automático»).
+   *
+   * @param {string} pageType Valor devuelto por getPageType.
+   * @param {*} videosPerRow Valor del ajuste videosPerRow.
+   * @returns {3|5|8|null} null si no se fuerza ninguno.
+   */
+  function getVideosPerRow(pageType, videosPerRow) {
+    if (
+      pageType === "subscriptions" &&
+      (videosPerRow === 3 || videosPerRow === 5 || videosPerRow === 8)
+    ) {
+      return videosPerRow;
+    }
+    return null;
+  }
+
+  /**
    * Indica si se muestran los botones sobre el reproductor de /watch: solo con
    * el vídeo pausado o terminado, sin pantalla completa y sin anuncio.
    *
@@ -184,6 +202,7 @@ const YouTubeGroupsPages = (() => {
     shouldNoteNewVideos,
     getChannelUrlFromPath,
     shouldPinGuide,
+    getVideosPerRow,
     shouldShowPlayerControls,
     shouldShowShortsControls,
   };

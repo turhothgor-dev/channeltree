@@ -190,6 +190,24 @@ test("shouldPinGuide fija la guía solo en suscripciones, con ancho suficiente y
   }
 });
 
+test("getVideosPerRow devuelve 3, 5 u 8 solo en suscripciones", () => {
+  const { YouTubeGroupsPages: P } = loadModules();
+
+  for (const n of [3, 5, 8]) {
+    assert.strictEqual(P.getVideosPerRow("subscriptions", n), n);
+  }
+  for (const value of [0, 4, "5", -1, null, undefined]) {
+    assert.strictEqual(
+      P.getVideosPerRow("subscriptions", value),
+      null,
+      String(value),
+    );
+  }
+  for (const type of ["home", "channels", "watch", "channel", undefined]) {
+    assert.strictEqual(P.getVideosPerRow(type, 5), null, String(type));
+  }
+});
+
 test("shouldShowPlayerControls solo muestra los botones en watch pausado, sin pantalla completa ni anuncio", () => {
   const { YouTubeGroupsPages: P } = loadModules();
   const base = { pageType: "watch", paused: true };
