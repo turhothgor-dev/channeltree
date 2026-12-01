@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Javier López Diego */
+
+/* Vídeos por fila en /feed/subscriptions (ADR 0051). Todo va bajo el atributo
+   que pone ui/grid-layout.js solo en suscripciones y con un valor fijado. */
+html[data-youtube-groups-videos-per-row="3"] ytd-rich-grid-renderer {
+  --ytd-rich-grid-items-per-row: 3 !important;
+}
+
+html[data-youtube-groups-videos-per-row="5"] ytd-rich-grid-renderer {
+  --ytd-rich-grid-items-per-row: 5 !important;
+}
+
+html[data-youtube-groups-videos-per-row="8"] ytd-rich-grid-renderer {
+  --ytd-rich-grid-items-per-row: 8 !important;
+}
+
+/* Aplana las filas de YouTube, si existen, para que la cuadrícula las reparta */
+html[data-youtube-groups-videos-per-row] ytd-rich-grid-row,
+html[data-youtube-groups-videos-per-row] ytd-rich-grid-row > #contents {
+  display: contents !important;
+}
+
+html[data-youtube-groups-videos-per-row]
+  ytd-rich-item-renderer[is-in-first-column] {
+  margin-left: calc(var(--ytd-rich-grid-item-margin) / 2) !important;
+}

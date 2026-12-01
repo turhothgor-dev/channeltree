@@ -57,6 +57,7 @@
         "ui/icon-picker.css",
         "ui/toast.css",
         "ui/guide-section.css",
+        "ui/grid-layout.css",
         "ui/fullscreen.css"
       ],
       "js": [

@@ -26,10 +26,11 @@ const CSS_FILES = [
   "ui/icon-picker.css",
   "ui/toast.css",
   "ui/guide-section.css",
+  "ui/grid-layout.css",
   "ui/fullscreen.css",
 ];
 
-test("css lista los nueve ficheros de ui/ en orden, existen y no hay content.css", () => {
+test("css lista los diez ficheros de ui/ en orden, existen y no hay content.css", () => {
   const manifest = JSON.parse(
     fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"),
   );
