@@ -113,7 +113,9 @@ html[dark] .youtube-groups__subscription-control--compact button {
   position: absolute;
   top: 4px;
   left: 4px;
-  z-index: 2;
+  /* Por encima de la vista previa de YouTube (auto) y por debajo de la
+     cabecera (2020); ADR 0053. */
+  z-index: 100;
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
