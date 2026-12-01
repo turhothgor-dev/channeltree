@@ -14,6 +14,7 @@ const DEFAULTS = {
   accentColor: "#1a73e8",
   backgroundRefresh: true,
   showNewBadge: true,
+  videosPerRow: 0,
 };
 
 test("normalizeSettings devuelve los valores por defecto con entradas no válidas", () => {
@@ -36,6 +37,7 @@ test("normalizeSettings conserva valores válidos", () => {
     accentColor: "#00ff00",
     backgroundRefresh: false,
     showNewBadge: false,
+    videosPerRow: 5,
   };
 
   assert.deepStrictEqual(
@@ -76,6 +78,7 @@ test("normalizeSettings sustituye solo el campo inválido", () => {
     accentColor: "#1a73e8",
     backgroundRefresh: true,
     showNewBadge: true,
+    videosPerRow: 0,
   });
 });
 
@@ -93,6 +96,28 @@ test("normalizeSettings conserva showNewBadge false y sustituye no booleanos por
       true,
     );
   }
+});
+
+test("videosPerRow: por defecto 0, guarda 8 y rechaza valores no válidos", async () => {
+  const { YouTubeGroupsSettings: S, store } = loadModules();
+
+  assert.deepStrictEqual(Array.from(S.VIDEOS_PER_ROW), [0, 3, 5, 8]);
+  assert.strictEqual(S.normalizeSettings({}).videosPerRow, 0);
+  for (const bad of [4, "5", -1, null]) {
+    assert.strictEqual(
+      S.normalizeSettings({ videosPerRow: bad }).videosPerRow,
+      0,
+    );
+    await assert.rejects(
+      () => S.updateSettings({ videosPerRow: bad }),
+      /Ajuste inválido: videosPerRow\./,
+    );
+  }
+
+  const result = await S.updateSettings({ videosPerRow: 8 });
+
+  assert.strictEqual(result.settings.videosPerRow, 8);
+  assert.strictEqual(store.youtubeSettings.settings.videosPerRow, 8);
 });
 
 test("updateSettings guarda showNewBadge false y rechaza un no booleano", async () => {
@@ -200,6 +225,7 @@ test("normalizeSettings descarta campos desconocidos y no muta la entrada", () =
     accentColor: "#1a73e8",
     backgroundRefresh: true,
     showNewBadge: true,
+    videosPerRow: 0,
   });
   assert.deepStrictEqual(raw, { watchedMode: "show", foo: 1 });
   assert.notStrictEqual(result, raw);
@@ -228,6 +254,7 @@ test("updateSettings escribe una vez y no repite si no cambia", async () => {
     accentColor: "#1a73e8",
     backgroundRefresh: true,
     showNewBadge: true,
+    videosPerRow: 0,
   });
   assert.strictEqual(calls.set, 1);
   assert.strictEqual(store.youtubeSettings.version, 1);
@@ -258,6 +285,7 @@ test("updateSettings conserva el otro campo", async () => {
     accentColor: "#1a73e8",
     backgroundRefresh: true,
     showNewBadge: true,
+    videosPerRow: 0,
   });
 });
 
@@ -280,6 +308,7 @@ test("ajustes guardados con panelCollapsed se leen sin error y la siguiente escr
     accentColor: "#1a73e8",
     backgroundRefresh: true,
     showNewBadge: true,
+    videosPerRow: 0,
   });
 
   const result = await YouTubeGroupsSettings.updateSettings({
@@ -295,6 +324,7 @@ test("ajustes guardados con panelCollapsed se leen sin error y la siguiente escr
     accentColor: "#1a73e8",
     backgroundRefresh: true,
     showNewBadge: true,
+    videosPerRow: 0,
   });
 });
 
@@ -332,6 +362,7 @@ test("updateSettings con autoMarkPercent 0 escribe y conserva los otros campos",
     accentColor: "#1a73e8",
     backgroundRefresh: true,
     showNewBadge: true,
+    videosPerRow: 0,
   });
   assert.strictEqual(calls.set, 1);
 });

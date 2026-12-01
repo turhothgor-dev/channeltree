@@ -71,3 +71,5 @@ Los ajustes se guardan en una clave propia, `youtubeSettings`:
   [ADR 0040](0040-color-de-acento.md).
 - Nota (2026-11-23): nuevo campo opcional `backgroundRefresh` (booleano, `true` por defecto), sin subir `version`. Ver
   [ADR 0042](0042-actualizacion-en-segundo-plano-desde-youtube.md).
+- Nota (2026-12-01): nuevo campo opcional `videosPerRow` (`0`, `3`, `5` u `8`; `0` por defecto), sin subir `version`.
+  Ver [ADR 0051](0051-videos-por-fila-en-suscripciones.md).

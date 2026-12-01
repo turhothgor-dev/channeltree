@@ -9,11 +9,13 @@ const YouTubeGroupsSettings = (() => {
     accentColor: "#1a73e8",
     backgroundRefresh: true,
     showNewBadge: true,
+    videosPerRow: 0,
   });
   const DEFAULT_ACCENT_COLOR = DEFAULT_SETTINGS.accentColor;
   const WATCHED_MODES = Object.freeze(["show", "dim", "hide"]);
   const OUTSIDE_MODES = Object.freeze(["hide", "dim"]);
   const AUTO_MARK_PERCENTS = Object.freeze([0, 50, 80, 95]);
+  const VIDEOS_PER_ROW = Object.freeze([0, 3, 5, 8]);
 
   /**
    * Indica si un valor es un color `#rrggbb`.
@@ -51,6 +53,10 @@ const YouTubeGroupsSettings = (() => {
       isValid: (value) => typeof value === "boolean",
       normalize: (value) => value,
     },
+    videosPerRow: {
+      isValid: (value) => VIDEOS_PER_ROW.includes(value),
+      normalize: (value) => value,
+    },
   };
 
   /**
@@ -67,7 +73,7 @@ const YouTubeGroupsSettings = (() => {
    * Devuelve unos ajustes completos y válidos a partir de lo guardado.
    *
    * @param {*} raw - Lo leído del almacenamiento (puede ser cualquier cosa).
-   * @returns {{watchedMode: string, outsideMode: string, autoMarkPercent: number, accentColor: string, backgroundRefresh: boolean, showNewBadge: boolean}} Objeto nuevo con solo los campos conocidos.
+   * @returns {{watchedMode: string, outsideMode: string, autoMarkPercent: number, accentColor: string, backgroundRefresh: boolean, showNewBadge: boolean, videosPerRow: number}} Objeto nuevo con solo los campos conocidos.
    */
   function normalizeSettings(raw) {
     const source = isPlainObject(raw) ? raw : {};
@@ -138,6 +144,7 @@ const YouTubeGroupsSettings = (() => {
     WATCHED_MODES,
     OUTSIDE_MODES,
     AUTO_MARK_PERCENTS,
+    VIDEOS_PER_ROW,
     normalizeSettings,
     getSettings,
     updateSettings,

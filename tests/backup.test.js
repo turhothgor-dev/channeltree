@@ -45,6 +45,7 @@ function sample() {
       accentColor: "#00ff00",
       backgroundRefresh: false,
       showNewBadge: false,
+      videosPerRow: 5,
     },
     playlists: [
       {
@@ -351,6 +352,7 @@ test("parseBackup descarta vistos inválidos y normaliza ajustes", () => {
     accentColor: "#1a73e8",
     backgroundRefresh: true,
     showNewBadge: true,
+    videosPerRow: 0,
   });
 });
 
@@ -808,6 +810,31 @@ test("parseBackup sin showNewBadge en la copia da true", () => {
 
   assert.strictEqual(showNewBadge, false);
   assert.strictEqual(result.data.settings.showNewBadge, true);
+});
+
+test("parseBackup y parseSyncData conservan videosPerRow y sin el campo dan 0", () => {
+  const { YouTubeGroupsBackup: B } = loadModules();
+  const { videosPerRow, ...base } = sample().settings;
+
+  assert.strictEqual(videosPerRow, 5);
+  assert.strictEqual(
+    B.parseBackup(envelope({ settings: sample().settings })).data.settings
+      .videosPerRow,
+    5,
+  );
+  assert.strictEqual(
+    B.parseBackup(envelope({ settings: base })).data.settings.videosPerRow,
+    0,
+  );
+  assert.strictEqual(
+    B.parseSyncData(syncRaw({ settings: sample().settings })).data.settings
+      .videosPerRow,
+    5,
+  );
+  assert.strictEqual(
+    B.parseSyncData(syncRaw({ settings: base })).data.settings.videosPerRow,
+    0,
+  );
 });
 
 test("parseSyncData sin hiddenChannels devuelve un objeto vacío", () => {
