@@ -71,6 +71,7 @@
   ctx.newVideos = YouTubeGroupsNewVideosUi.create(ctx);
   ctx.activity = YouTubeGroupsChannelActivityUi.create(ctx);
   ctx.cards = YouTubeGroupsCards.create(ctx);
+  ctx.grid = YouTubeGroupsGridLayout.create(ctx);
   ctx.watched = YouTubeGroupsWatchedUi.create(ctx);
   ctx.toast = YouTubeGroupsToast.create(ctx);
   ctx.dropdowns = YouTubeGroupsDropdowns.create(ctx);
@@ -91,6 +92,7 @@
       ctx.state.settings = loaded;
       ctx.state.settingsLoaded = true;
       YouTubeGroupsAccent.applyAccent(document, loaded.accentColor);
+      ctx.grid.sync();
       ctx.cards.applyVisibilityToAllCards();
       ctx.cards.applyNewVideoBadgesToAllCards();
     })
@@ -98,6 +100,7 @@
       console.error("[ChannelTree] No se pudieron leer los ajustes", error);
     });
 
+  ctx.grid.start();
   ctx.watched.start();
   ctx.newVideos.start();
   ctx.activity.start();
@@ -350,6 +353,7 @@
   const observer = new MutationObserver((mutations) => {
     ctx.guide.noteMutations(mutations);
     ctx.player.noteMutations();
+    ctx.grid.noteMutations();
     for (const mutation of mutations) {
       if (mutation.target instanceof Element) {
         ctx.cards.scheduleContainingCard(mutation.target);
@@ -471,6 +475,7 @@
             document,
             ctx.state.settings.accentColor,
           );
+          ctx.grid.sync();
           ctx.cards.applyVisibilityToAllCards();
           ctx.cards.applyNewVideoBadgesToAllCards();
           ctx.panel.applyStoredSettings(newValue);

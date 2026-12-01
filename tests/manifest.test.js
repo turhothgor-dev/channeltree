@@ -141,6 +141,7 @@ test("los ui/*.js se cargan en el orden de sus dependencias", () => {
       "ui/player.js",
       "ui/watched.js",
       "ui/cards.js",
+      "ui/grid-layout.js",
       "ui/guide-section.js",
       "ui/settings-section.js",
       "ui/shortcuts-section.js",
