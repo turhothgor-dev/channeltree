@@ -18,12 +18,40 @@ const SETTINGS = (settings) => ({
  * Carga una página con `videosPerRow` guardado y espera a que se estabilice.
  * @param {number} videosPerRow - Valor guardado.
  * @param {string} [url] - URL de la página.
+ * @param {string} [html] - HTML dentro de <body>.
  * @returns {Promise<Object>} Resultado de loadDom.
  */
-async function load(videosPerRow, url = SUBSCRIPTIONS_URL) {
-  const dom = loadDom({ url, store: SETTINGS({ videosPerRow }) });
+async function load(videosPerRow, url = SUBSCRIPTIONS_URL, html = "") {
+  const dom = loadDom({ url, html, store: SETTINGS({ videosPerRow }) });
   await dom.flush();
   return dom;
+}
+
+const BAR = "#youtube-groups-grid-bar";
+const GRID = "ytd-rich-grid-renderer";
+const FEED_HTML =
+  '<ytd-browse page-subtype="subscriptions"><div id="primary">' +
+  '<ytd-rich-grid-renderer><div id="contents"></div></ytd-rich-grid-renderer>' +
+  "</div></ytd-browse>";
+
+/**
+ * Botones de la barra, en su orden.
+ * @param {Object} dom - Resultado de loadDom.
+ * @returns {Element[]} Botones.
+ */
+function buttons(dom) {
+  return [...dom.document.querySelectorAll(`${BAR} button`)];
+}
+
+/**
+ * Botones con aria-pressed="true".
+ * @param {Object} dom - Resultado de loadDom.
+ * @returns {string[]} Textos de los botones pulsados.
+ */
+function pressed(dom) {
+  return buttons(dom)
+    .filter((b) => b.getAttribute("aria-pressed") === "true")
+    .map((b) => b.textContent);
 }
 
 /**
@@ -72,4 +100,120 @@ test("yt-navigate-start hacia el inicio lo quita y yt-navigate-finish lo vuelve 
 
   dom.document.dispatchEvent(new dom.window.Event("yt-navigate-finish"));
   assert.strictEqual(attribute(dom), "5");
+});
+
+test("en suscripciones con 5 hay una sola barra antes de la cuadrícula", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, FEED_HTML);
+  assert.strictEqual(dom.document.querySelectorAll(BAR).length, 1);
+  assert.strictEqual(
+    dom.document.querySelector(BAR).nextElementSibling,
+    dom.document.querySelector(GRID),
+  );
+  assert.deepStrictEqual(
+    buttons(dom).map((b) => b.textContent),
+    ["Automático", "3", "5", "8"],
+  );
+  assert.deepStrictEqual(pressed(dom), ["5"]);
+});
+
+test("con Automático la barra lo marca y <html> no lleva atributo", async () => {
+  const dom = await load(0, SUBSCRIPTIONS_URL, FEED_HTML);
+  assert.deepStrictEqual(pressed(dom), ["Automático"]);
+  assert.strictEqual(attribute(dom), null);
+});
+
+test("en el inicio no hay barra", async () => {
+  const dom = await load(5, "https://www.youtube.com/", FEED_HTML);
+  assert.strictEqual(dom.document.querySelector(BAR), null);
+});
+
+test("pulsar 8 guarda el número, lo pone en <html> y lo marca", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, FEED_HTML);
+  buttons(dom)[3].click();
+  // Una vuelta para escribir y otra para que llegue storage.onChanged.
+  await dom.flush();
+  await dom.flush();
+  assert.strictEqual(dom.store.youtubeSettings.settings.videosPerRow, 8);
+  assert.strictEqual(attribute(dom), "8");
+  assert.deepStrictEqual(pressed(dom), ["8"]);
+});
+
+test("un cambio externo de youtubeSettings marca el valor nuevo", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, FEED_HTML);
+  await dom.browser.storage.local.set(SETTINGS({ videosPerRow: 3 }));
+  await dom.flush();
+  assert.deepStrictEqual(pressed(dom), ["3"]);
+});
+
+test("yt-navigate-start hacia el inicio quita la barra y yt-navigate-finish la repone", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, FEED_HTML);
+  dom.document.dispatchEvent(
+    new dom.window.CustomEvent("yt-navigate-start", { detail: { url: "/" } }),
+  );
+  assert.strictEqual(dom.document.querySelector(BAR), null);
+
+  dom.document.dispatchEvent(new dom.window.Event("yt-navigate-finish"));
+  await dom.flush();
+  assert.strictEqual(dom.document.querySelectorAll(BAR).length, 1);
+});
+
+test("con cuadrícula tardía la barra aparece al añadirla", async () => {
+  const dom = await load(
+    5,
+    SUBSCRIPTIONS_URL,
+    '<ytd-browse page-subtype="subscriptions"></ytd-browse>',
+  );
+  assert.strictEqual(dom.document.querySelector(BAR), null);
+
+  const grid = dom.document.createElement("ytd-rich-grid-renderer");
+  dom.document.querySelector("ytd-browse").append(grid);
+  await dom.flush();
+  assert.strictEqual(dom.document.querySelector(BAR).nextElementSibling, grid);
+});
+
+test("si YouTube repinta la cuadrícula, la barra se recoloca una sola vez", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, FEED_HTML);
+  dom.document.querySelector(BAR).remove();
+  await dom.flush();
+  assert.strictEqual(dom.document.querySelectorAll(BAR).length, 1);
+
+  const old = dom.document.querySelector(GRID);
+  const fresh = dom.document.createElement("ytd-rich-grid-renderer");
+  old.replaceWith(fresh);
+  await dom.flush();
+  assert.strictEqual(dom.document.querySelectorAll(BAR).length, 1);
+  assert.strictEqual(dom.document.querySelector(BAR).nextElementSibling, fresh);
+});
+
+test("una cuadrícula en un ytd-browse oculto no lleva barra", async () => {
+  const dom = await load(
+    5,
+    SUBSCRIPTIONS_URL,
+    FEED_HTML.replace("<ytd-browse ", "<ytd-browse hidden "),
+  );
+  assert.strictEqual(dom.document.querySelector(BAR), null);
+});
+
+test("si guardar falla, la barra vuelve a 5, se habilita y avisa", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, FEED_HTML);
+  const originalSet = dom.browser.storage.local.set;
+  dom.browser.storage.local.set = async () => {
+    throw new Error("sin espacio");
+  };
+  const errors = [];
+  const originalError = dom.window.console.error;
+  dom.window.console.error = (...args) => errors.push(args);
+  try {
+    buttons(dom)[1].click();
+    await dom.flush();
+  } finally {
+    dom.window.console.error = originalError;
+    dom.browser.storage.local.set = originalSet;
+  }
+  assert.deepStrictEqual(pressed(dom), ["5"]);
+  assert.ok(buttons(dom).every((b) => !b.disabled));
+  assert.match(
+    dom.document.querySelector("#youtube-groups-toast").textContent,
+    /No se pudo guardar el ajuste/,
+  );
 });
