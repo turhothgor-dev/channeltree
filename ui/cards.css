@@ -125,6 +125,17 @@ html[dark] .youtube-groups__subscription-control--compact button {
   max-width: none;
 }
 
+/* Dentro de la vista previa de YouTube mientras está activa (ADR 0053) */
+.youtube-groups__subscription-control.youtube-groups__card-actions--in-preview {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+}
+
+[data-youtube-groups-preview-host] {
+  position: relative;
+}
+
 .youtube-groups__card-actions--overlay button {
   display: inline-flex;
   align-items: center;

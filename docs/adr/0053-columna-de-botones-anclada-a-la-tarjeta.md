@@ -29,7 +29,15 @@ siguiente procesado.
 - Su `z-index` se fija por encima del de la vista previa y por debajo del de la cabecera de YouTube
   (`#masthead-container`), con los valores medidos en Firefox y anotados en el plan
   `docs/plans/2026-12-02-botones-miniatura-y-scroll-de-grupos.md`: vista previa P = `auto` (sin `z-index` propio),
-  cabecera M = 2020 y columna Z = 100.
+  cabecera M = 2020 y columna Z = 100. Estos valores quedan como histórico: no bastan (ver el punto siguiente).
+- La vista previa (`ytd-video-preview`) se pinta en la capa superior del navegador (top layer), por encima de cualquier
+  `z-index`; en Firefox, `elementsFromPoint` sobre la columna devolvía primero su `video`. Por eso, mientras está activa
+  (visible y con tamaño) sobre una tarjeta con columna, el **mismo nodo** de la columna se mueve como último hijo de
+  `ytd-video-preview` con la clase `youtube-groups__card-actions--in-preview`, y vuelve a su tarjeta al ocultarse la
+  vista previa o pasar a otra tarjeta. Si hay un desplegable abierto, la columna no vuelve hasta cerrarlo. Si la vista
+  previa es `position: static`, lleva `data-youtube-groups-preview-host` (`position: relative`) mientras alberga la
+  columna. Se detecta con un `MutationObserver` de atributos de la vista previa y un `mouseover` del documento en
+  captura, ambos limitados a una comprobación por frame.
 
 ## Alternativas descartadas
 

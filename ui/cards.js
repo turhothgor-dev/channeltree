@@ -284,9 +284,10 @@ const YouTubeGroupsCards = (() => {
       const thumbHost = card.querySelector(
         "ytd-thumbnail, yt-thumbnail-view-model",
       );
-      const existing = card.querySelector(
-        ".youtube-groups__subscription-control",
-      );
+      // La columna puede estar dentro de la vista previa (ADR 0053)
+      const existing =
+        card.querySelector(".youtube-groups__subscription-control") ||
+        (movedCard === card ? movedControl : null);
       if (existing) {
         // Si la miniatura apareció después, el control pasa a ella
         if (
@@ -353,6 +354,131 @@ const YouTubeGroupsCards = (() => {
       card.setAttribute("data-youtube-groups-actions-host", "");
       control.classList.add("youtube-groups__card-actions--overlay");
       card.appendChild(control);
+    }
+
+    // La vista previa de YouTube se pinta en la capa superior del navegador y
+    // ningún z-index la supera: mientras está activa sobre una tarjeta, la
+    // columna se mueve dentro de ella y luego vuelve (ADR 0053).
+    const PREVIEW_SELECTOR = "ytd-video-preview";
+    const PREVIEW_CLASS = "youtube-groups__card-actions--in-preview";
+    const PREVIEW_HOST_ATTRIBUTE = "data-youtube-groups-preview-host";
+    const OPEN_DROPDOWN_SELECTOR =
+      ".youtube-groups__subscription-dropdown, .youtube-groups__playlist-dropdown";
+    let previewWatchStarted = false;
+    let previewObserver = null;
+    let observedPreview = null;
+    let previewSyncScheduled = false;
+    let movedControl = null;
+    let movedCard = null;
+    let markedPreviewHost = null;
+
+    // Rectángulo de la vista previa si está visible; si no, null
+    function getActivePreviewRect(preview) {
+      if (preview.hidden || preview.hasAttribute("hidden")) {
+        return null;
+      }
+      if (window.getComputedStyle(preview).display === "none") {
+        return null;
+      }
+      const rect = preview.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 ? rect : null;
+    }
+
+    // Tarjeta con columna que contiene el centro del rectángulo
+    function findCardWithActionsUnder(rect) {
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      for (const card of document.querySelectorAll(
+        "[data-youtube-groups-actions-host]",
+      )) {
+        const box = card.getBoundingClientRect();
+        if (
+          x >= box.left &&
+          x <= box.right &&
+          y >= box.top &&
+          y <= box.bottom
+        ) {
+          return card;
+        }
+      }
+      return null;
+    }
+
+    function returnControlToCard() {
+      if (!movedControl) {
+        return;
+      }
+      movedControl.classList.remove(PREVIEW_CLASS);
+      movedCard.appendChild(movedControl);
+      markedPreviewHost?.removeAttribute(PREVIEW_HOST_ATTRIBUTE);
+      markedPreviewHost = null;
+      movedControl = null;
+      movedCard = null;
+    }
+
+    function syncPreviewControl() {
+      previewSyncScheduled = false;
+      const preview = document.querySelector(PREVIEW_SELECTOR);
+      if (!preview) {
+        returnControlToCard();
+        return;
+      }
+      if (preview !== observedPreview) {
+        previewObserver?.disconnect();
+        observedPreview = preview;
+        previewObserver = new MutationObserver(scheduleSyncPreview);
+        previewObserver.observe(preview, { attributes: true });
+      }
+
+      const rect = getActivePreviewRect(preview);
+      const card = rect ? findCardWithActionsUnder(rect) : null;
+      if (
+        movedControl &&
+        movedCard === card &&
+        preview.contains(movedControl)
+      ) {
+        return;
+      }
+      // Con el desplegable abierto, la columna no se mueve hasta cerrarlo
+      if (movedControl && document.querySelector(OPEN_DROPDOWN_SELECTOR)) {
+        return;
+      }
+      returnControlToCard();
+      if (!card) {
+        return;
+      }
+      const control = Array.from(card.children).find(
+        (child) =>
+          child.classList.contains("youtube-groups__subscription-control") &&
+          child.classList.contains("youtube-groups__card-actions--overlay"),
+      );
+      if (!control) {
+        return;
+      }
+      if (window.getComputedStyle(preview).position === "static") {
+        preview.setAttribute(PREVIEW_HOST_ATTRIBUTE, "");
+        markedPreviewHost = preview;
+      }
+      control.classList.add(PREVIEW_CLASS);
+      preview.appendChild(control);
+      movedControl = control;
+      movedCard = card;
+    }
+
+    function scheduleSyncPreview() {
+      if (previewSyncScheduled) {
+        return;
+      }
+      previewSyncScheduled = true;
+      window.requestAnimationFrame(syncPreviewControl);
+    }
+
+    function startPreviewWatch() {
+      if (previewWatchStarted) {
+        return;
+      }
+      previewWatchStarted = true;
+      document.addEventListener("mouseover", scheduleSyncPreview, true);
     }
 
     const CHANNEL_RESULT_SELECTOR = "ytd-channel-renderer";
@@ -875,6 +1001,9 @@ const YouTubeGroupsCards = (() => {
       }
 
       scheduleContainingCard(node);
+      if (node.localName === PREVIEW_SELECTOR) {
+        scheduleSyncPreview();
+      }
 
       const cardSelector = `${VIDEO_CARD_SELECTOR}, ${CHANNEL_RESULT_SELECTOR}`;
 
@@ -897,6 +1026,7 @@ const YouTubeGroupsCards = (() => {
     }
 
     function scanDocument() {
+      startPreviewWatch();
       scheduleCardsIn(document.documentElement);
     }
 

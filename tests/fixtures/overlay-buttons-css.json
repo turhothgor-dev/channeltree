@@ -19,6 +19,7 @@
   "cards.css: .youtube-groups__watched-button:disabled { cursor: default; opacity: 0.5; }",
   "cards.css: [data-youtube-groups-actions-host] { position: relative; }",
   "cards.css: .youtube-groups__subscription-control.youtube-groups__card-actions--overlay { position: absolute; top: 4px; left: 4px; z-index: 100; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 4px; margin: 0; max-width: none; }",
+  "cards.css: .youtube-groups__subscription-control.youtube-groups__card-actions--in-preview { position: absolute; top: 4px; left: 4px; }",
   "cards.css: .youtube-groups__card-actions--overlay button { display: inline-flex; align-items: center; box-sizing: border-box; height: 28px; margin: 0; padding: 0 7px; font-size: 12px; line-height: 1; color: #ffffff; background: rgba(0, 0, 0, 0.7); border: 0; border-radius: 14px; white-space: nowrap; cursor: pointer; }",
   "cards.css: .youtube-groups__card-actions--overlay.youtube-groups__subscription-control--compact button { height: 22px; padding: 0 5px; font-size: 11px; color: #ffffff; }",
   "cards.css: .youtube-groups__card-actions--overlay button:disabled { pointer-events: none; }",

@@ -153,6 +153,176 @@ test("los eventos de paso del ratón de la columna no llegan a la tarjeta y +G s
   );
 });
 
+const PREVIEW_CLASS = "youtube-groups__card-actions--in-preview";
+
+/**
+ * Fija el rectángulo que devuelve `getBoundingClientRect` (jsdom no maqueta).
+ * @param {Element} element - Elemento.
+ * @param {number} top - Borde superior.
+ */
+function setRect(element, top) {
+  const rect = {
+    left: 0,
+    right: 100,
+    top,
+    bottom: top + 100,
+    width: 100,
+    height: 100,
+  };
+  element.getBoundingClientRect = () => rect;
+}
+
+/**
+ * Carga dos tarjetas y una vista previa colocada sobre la primera.
+ * @param {Object} [options] - `store` y `previewStyle`.
+ */
+async function loadPreviewScene({ store, previewStyle = "" } = {}) {
+  const dom = loadDom({
+    html: SUBSCRIPTION_CARD_HTML + SUBSCRIPTION_CARD_HTML,
+    store,
+  });
+  await dom.flush();
+  const [first, second] = dom.document.querySelectorAll(
+    "ytd-rich-item-renderer",
+  );
+  setRect(first, 0);
+  setRect(second, 200);
+  const preview = dom.document.createElement("ytd-video-preview");
+  preview.setAttribute("style", previewStyle);
+  setRect(preview, 0);
+  preview.hidden = true;
+  dom.document.body.appendChild(preview);
+  await dom.flush();
+  return { dom, first, second, preview };
+}
+
+test("la columna pasa a la vista previa mientras está activa sobre su tarjeta y vuelve al ocultarse", async () => {
+  const { dom, first, second, preview } = await loadPreviewScene();
+  const control = first.querySelector(CONTROL);
+
+  preview.hidden = false;
+  await dom.flush();
+  assert.strictEqual(control.parentElement, preview);
+  assert.strictEqual(preview.lastElementChild, control);
+  assert.ok(control.classList.contains(PREVIEW_CLASS));
+  assert.strictEqual(dom.document.querySelectorAll(CONTROL).length, 2);
+
+  // Reprocesar la tarjeta no crea una segunda columna
+  first.appendChild(dom.document.createElement("span"));
+  await dom.flush();
+  assert.strictEqual(dom.document.querySelectorAll(CONTROL).length, 2);
+  assert.strictEqual(control.parentElement, preview);
+
+  preview.hidden = true;
+  await dom.flush();
+  assert.strictEqual(control.parentElement, first);
+  assert.ok(!control.classList.contains(PREVIEW_CLASS));
+  assert.ok(second.querySelector(CONTROL));
+});
+
+test("al pasar la vista previa a otra tarjeta, la primera columna vuelve y entra la de la segunda", async () => {
+  const { dom, first, second, preview } = await loadPreviewScene();
+  const firstControl = first.querySelector(CONTROL);
+  const secondControl = second.querySelector(CONTROL);
+
+  preview.hidden = false;
+  await dom.flush();
+  assert.strictEqual(firstControl.parentElement, preview);
+
+  setRect(preview, 200);
+  preview.setAttribute("data-moved", "");
+  await dom.flush();
+  assert.strictEqual(firstControl.parentElement, first);
+  assert.strictEqual(secondControl.parentElement, preview);
+  assert.strictEqual(preview.querySelectorAll(CONTROL).length, 1);
+});
+
+test("sin vista previa activa no se mueve nada", async () => {
+  const { dom, first, second } = await loadPreviewScene();
+
+  dom.document.body.dispatchEvent(
+    new dom.window.MouseEvent("mouseover", { bubbles: true }),
+  );
+  await dom.flush();
+  assert.strictEqual(first.querySelector(CONTROL).parentElement, first);
+  assert.strictEqual(second.querySelector(CONTROL).parentElement, second);
+
+  const none = loadDom({ html: SUBSCRIPTION_CARD_HTML });
+  await none.flush();
+  none.document.body.dispatchEvent(
+    new none.window.MouseEvent("mouseover", { bubbles: true }),
+  );
+  await none.flush();
+  const card = none.document.querySelector("ytd-rich-item-renderer");
+  assert.strictEqual(card.querySelector(CONTROL).parentElement, card);
+});
+
+test("un clic en un botón de la columna dentro de la vista previa no llega a la vista previa", async () => {
+  const { dom, first, preview } = await loadPreviewScene({
+    store: groupsStore([makeGroup("A")]),
+  });
+  preview.hidden = false;
+  await dom.flush();
+  const control =
+    first.querySelector(CONTROL) || preview.querySelector(CONTROL);
+  assert.strictEqual(control.parentElement, preview);
+
+  let reached = 0;
+  preview.addEventListener("click", () => reached++);
+  const button = control.querySelector(
+    ".youtube-groups__subscription-add-button",
+  );
+  button.click();
+  await dom.flush();
+
+  assert.strictEqual(reached, 0);
+  assert.ok(
+    dom.document.querySelector(".youtube-groups__subscription-dropdown"),
+  );
+});
+
+test("con el desplegable abierto, ocultar la vista previa no devuelve la columna hasta cerrarlo", async () => {
+  const { dom, first, preview } = await loadPreviewScene({
+    store: groupsStore([makeGroup("A")]),
+  });
+  preview.hidden = false;
+  await dom.flush();
+  const control = preview.querySelector(CONTROL);
+  control.querySelector(".youtube-groups__subscription-add-button").click();
+  await dom.flush();
+  const dropdown = dom.document.querySelector(
+    ".youtube-groups__subscription-dropdown",
+  );
+  assert.ok(dropdown);
+
+  preview.hidden = true;
+  await dom.flush();
+  assert.strictEqual(control.parentElement, preview);
+
+  dropdown.remove();
+  dom.document.body.dispatchEvent(
+    new dom.window.MouseEvent("mouseover", { bubbles: true }),
+  );
+  await dom.flush();
+  assert.strictEqual(control.parentElement, first);
+});
+
+test("el atributo de anclaje de la vista previa solo se pone si es static y se quita al devolver la columna", async () => {
+  const fixed = await loadPreviewScene({ previewStyle: "position: fixed" });
+  fixed.preview.hidden = false;
+  await fixed.dom.flush();
+  assert.ok(fixed.preview.querySelector(CONTROL));
+  assert.ok(!fixed.preview.hasAttribute("data-youtube-groups-preview-host"));
+
+  const plain = await loadPreviewScene({ previewStyle: "position: static" });
+  plain.preview.hidden = false;
+  await plain.dom.flush();
+  assert.ok(plain.preview.hasAttribute("data-youtube-groups-preview-host"));
+  plain.preview.hidden = true;
+  await plain.dom.flush();
+  assert.ok(!plain.preview.hasAttribute("data-youtube-groups-preview-host"));
+});
+
 for (const [nombre, store] of [
   ["sin vistos", undefined],
   [
