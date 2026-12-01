@@ -100,6 +100,64 @@ test("Marcar visto al reproducir guarda un número", async () => {
   assert.strictEqual(dom.store.youtubeSettings.settings.autoMarkPercent, 50);
 });
 
+test("Vídeos por fila existe con cuatro opciones en orden y muestra lo guardado", async () => {
+  const dom = await loadWithSettings({ videosPerRow: 5 });
+  const select = setting(dom, "videosPerRow");
+
+  assert.ok(select);
+  assert.deepStrictEqual(
+    [...select.options].map((o) => [o.value, o.textContent]),
+    [
+      ["0", "Automático"],
+      ["3", "3"],
+      ["5", "5"],
+      ["8", "8"],
+    ],
+  );
+  assert.strictEqual(select.value, "5");
+  assert.strictEqual(select.disabled, false);
+  assert.match(
+    select.closest("label").textContent,
+    /Vídeos por fila en Suscripciones/,
+  );
+});
+
+test("Vídeos por fila guarda un número", async () => {
+  const dom = await loadWithSettings({});
+  assert.strictEqual(setting(dom, "videosPerRow").value, "0");
+  await choose(dom, "videosPerRow", "8");
+
+  assert.strictEqual(dom.store.youtubeSettings.settings.videosPerRow, 8);
+});
+
+test("un cambio externo de videosPerRow actualiza el selector", async () => {
+  const dom = await loadWithSettings({});
+  await dom.browser.storage.local.set(SETTINGS({ videosPerRow: 3 }));
+  await dom.flush();
+
+  assert.strictEqual(setting(dom, "videosPerRow").value, "3");
+});
+
+test("si guardar Vídeos por fila falla, el selector vuelve atrás", async () => {
+  const dom = await loadWithSettings({ videosPerRow: 5 });
+  const originalSet = dom.browser.storage.local.set;
+  dom.browser.storage.local.set = async () => {
+    throw new Error("sin espacio");
+  };
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    await choose(dom, "videosPerRow", "8");
+  } finally {
+    console.error = originalError;
+    dom.browser.storage.local.set = originalSet;
+  }
+
+  const select = setting(dom, "videosPerRow");
+  assert.strictEqual(select.value, "5");
+  assert.strictEqual(select.disabled, false);
+});
+
 test("un cambio externo de youtubeSettings actualiza los selectores", async () => {
   const dom = await loadWithSettings({ watchedMode: "show" });
   await dom.browser.storage.local.set(
@@ -406,9 +464,7 @@ test("Marcar vídeos nuevos está marcada por defecto, habilitada y entre el úl
   );
   const row = input.closest(".youtube-groups__setting");
   assert.ok(
-    row.previousElementSibling.querySelector(
-      '[data-setting="autoMarkPercent"]',
-    ),
+    row.previousElementSibling.querySelector('[data-setting="videosPerRow"]'),
   );
   assert.ok(
     row.nextElementSibling.querySelector(".youtube-groups__settings-color"),
@@ -484,7 +540,7 @@ test("YouTubeGroupsSettingsSection.create no toca el DOM fuera del contenedor", 
   const section = Section.create(container);
 
   assert.strictEqual(dom.document.body.innerHTML, before);
-  assert.strictEqual(container.querySelectorAll("select").length, 3);
+  assert.strictEqual(container.querySelectorAll("select").length, 4);
   assert.strictEqual(typeof section.load, "function");
   assert.strictEqual(typeof section.applyStoredValue, "function");
   assert.strictEqual(typeof section.applyRefreshStatus, "function");

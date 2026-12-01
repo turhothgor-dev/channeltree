@@ -25,6 +25,12 @@ const YouTubeGroupsSettingsSection = (() => {
       80: "Al 80 %",
       95: "Al 95 %",
     }),
+    videosPerRow: Object.freeze({
+      0: "Automático",
+      3: "3",
+      5: "5",
+      8: "8",
+    }),
   });
 
   /**
@@ -68,6 +74,11 @@ const YouTubeGroupsSettingsSection = (() => {
         key: "autoMarkPercent",
         label: "Marcar visto al reproducir",
         values: S.AUTO_MARK_PERCENTS,
+      },
+      {
+        key: "videosPerRow",
+        label: "Vídeos por fila en Suscripciones",
+        values: S.VIDEOS_PER_ROW,
       },
     ];
 
@@ -418,7 +429,10 @@ const YouTubeGroupsSettingsSection = (() => {
       try {
         const raw = select.value;
         const result = await S.updateSettings({
-          [key]: key === "autoMarkPercent" ? Number(raw) : raw,
+          [key]:
+            key === "autoMarkPercent" || key === "videosPerRow"
+              ? Number(raw)
+              : raw,
         });
         reflect(result.settings);
       } catch (error) {
