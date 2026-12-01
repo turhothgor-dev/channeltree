@@ -92,20 +92,65 @@ test("resetDetectedCards y scanDocument vuelven a procesar una tarjeta cuyo enla
   );
 });
 
-test("una tarjeta recibe un único control dentro de la miniatura", async () => {
+test("una tarjeta recibe un único control, hijo de la tarjeta y fuera de la miniatura", async () => {
   const dom = loadDom({ html: SUBSCRIPTION_CARD_HTML });
   await dom.flush();
 
   const card = dom.document.querySelector("ytd-rich-item-renderer");
   assert.strictEqual(card.querySelectorAll(CONTROL).length, 1);
-  const thumb = card.querySelector("ytd-thumbnail");
-  assert.ok(thumb.hasAttribute("data-youtube-groups-thumb-host"));
-  assert.ok(thumb.querySelector(CONTROL));
+  const control = card.querySelector(CONTROL);
+  assert.strictEqual(control.parentElement, card);
+  assert.ok(card.hasAttribute("data-youtube-groups-actions-host"));
+  assert.ok(!card.querySelector("ytd-thumbnail").querySelector(CONTROL));
+  assert.strictEqual(control.closest("a"), null);
 
   // Una mutación en la tarjeta la reprocesa sin duplicar el control
   card.appendChild(dom.document.createElement("span"));
   await dom.flush();
   assert.strictEqual(card.querySelectorAll(CONTROL).length, 1);
+});
+
+test("si YouTube repinta la miniatura, sigue habiendo un único control en la tarjeta", async () => {
+  const dom = loadDom({ html: SUBSCRIPTION_CARD_HTML });
+  await dom.flush();
+
+  const card = dom.document.querySelector("ytd-rich-item-renderer");
+  card.querySelector("ytd-thumbnail").remove();
+  const thumb = dom.document.createElement("ytd-thumbnail");
+  thumb.innerHTML = '<a id="thumbnail" href="/watch?v=abc123DEF45"></a>';
+  card.prepend(thumb);
+  await dom.flush();
+
+  assert.strictEqual(card.querySelectorAll(CONTROL).length, 1);
+  assert.strictEqual(card.querySelector(CONTROL).parentElement, card);
+});
+
+test("los eventos de paso del ratón de la columna no llegan a la tarjeta y +G sigue abriendo el desplegable", async () => {
+  const dom = loadDom({
+    html: SUBSCRIPTION_CARD_HTML,
+    store: groupsStore([makeGroup("A")]),
+  });
+  await dom.flush();
+
+  const card = dom.document.querySelector("ytd-rich-item-renderer");
+  const seen = [];
+  for (const type of ["mouseover", "pointermove"]) {
+    card.addEventListener(type, () => seen.push(type));
+  }
+  const button = card.querySelector(".youtube-groups__subscription-add-button");
+  button.dispatchEvent(
+    new dom.window.MouseEvent("mouseover", { bubbles: true }),
+  );
+  button.dispatchEvent(
+    new dom.window.MouseEvent("pointermove", { bubbles: true }),
+  );
+  assert.deepStrictEqual(seen, []);
+
+  button.click();
+  await dom.flush();
+  assert.ok(
+    dom.document.querySelector(".youtube-groups__subscription-dropdown"),
+  );
 });
 
 for (const [nombre, store] of [

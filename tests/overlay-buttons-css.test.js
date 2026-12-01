@@ -31,7 +31,7 @@ const OVERLAY_CLASSES = new Set([
   "primary-button",
   "secondary-button",
 ]);
-const OVERLAY_ATTRIBUTE = "data-youtube-groups-thumb-host";
+const OVERLAY_ATTRIBUTE = "data-youtube-groups-actions-host";
 
 // Mismo troceo que tests/accent-css.test.js: sin comentarios y con las reglas
 // de @media como reglas sueltas.

@@ -162,6 +162,18 @@ const YouTubeGroupsCards = (() => {
       control.appendChild(button);
 
       shieldControlEvents(control);
+      // Los manejadores delegados de YouTube no deben tomar la columna por la
+      // miniatura y arrancar su vista previa (ADR 0053)
+      for (const type of [
+        "mouseover",
+        "mouseout",
+        "mousemove",
+        "pointerover",
+        "pointerout",
+        "pointermove",
+      ]) {
+        control.addEventListener(type, (event) => event.stopPropagation());
+      }
 
       button.addEventListener("click", (event) => {
         event.preventDefault();
@@ -284,7 +296,7 @@ const YouTubeGroupsCards = (() => {
           ) &&
           existing.querySelector(".youtube-groups__watched-button")
         ) {
-          placeControlOnThumbnail(thumbHost, existing);
+          placeControlOnCard(card, existing);
         }
         // El canal puede identificarse después de crear el control
         const addButton = existing.querySelector(
@@ -302,7 +314,7 @@ const YouTubeGroupsCards = (() => {
           compact: true,
         });
         if (thumbHost) {
-          placeControlOnThumbnail(thumbHost, compact);
+          placeControlOnCard(card, compact);
         } else if (channelLink) {
           channelLink.insertAdjacentElement("afterend", compact);
         } else {
@@ -319,7 +331,7 @@ const YouTubeGroupsCards = (() => {
 
       const control = createSubscriptionChannelControl(card);
       if (thumbHost) {
-        placeControlOnThumbnail(thumbHost, control);
+        placeControlOnCard(card, control);
         return;
       }
 
@@ -332,14 +344,15 @@ const YouTubeGroupsCards = (() => {
     }
 
     /**
-     * Coloca el control como columna superpuesta a la miniatura.
-     * @param {Element} thumbHost Miniatura anfitriona.
+     * Coloca el control como columna superpuesta a la esquina de la miniatura,
+     * pero hija de la tarjeta, fuera de la miniatura y de su enlace (ADR 0053).
+     * @param {Element} card Tarjeta de vídeo.
      * @param {HTMLElement} control Control de la tarjeta.
      */
-    function placeControlOnThumbnail(thumbHost, control) {
-      thumbHost.setAttribute("data-youtube-groups-thumb-host", "");
+    function placeControlOnCard(card, control) {
+      card.setAttribute("data-youtube-groups-actions-host", "");
       control.classList.add("youtube-groups__card-actions--overlay");
-      thumbHost.appendChild(control);
+      card.appendChild(control);
     }
 
     const CHANNEL_RESULT_SELECTOR = "ytd-channel-renderer";

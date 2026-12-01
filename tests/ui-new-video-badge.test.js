@@ -281,6 +281,6 @@ test("CSS: reglas de la marca, movimiento reducido y tema oscuro", () => {
   assert.ok(selectors.length > 0);
   for (const selector of selectors) {
     assert.ok(!selector.includes("card-actions"), selector);
-    assert.ok(!selector.includes("data-youtube-groups-thumb-host"), selector);
+    assert.ok(!selector.includes("data-youtube-groups-actions-host"), selector);
   }
 });
