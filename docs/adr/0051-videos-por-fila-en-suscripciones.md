@@ -1,6 +1,6 @@
 # 0051 · Vídeos por fila en suscripciones con las variables de la cuadrícula de YouTube
 
-- Estado: propuesta
+- Estado: aceptada
 - Fecha: 2026-12-01
 
 ## Contexto
