@@ -38,14 +38,29 @@ test("hay una regla por cada N de 3, 5 y 8 que fija las columnas con !important"
   }
 });
 
-test("todos los selectores quedan bajo el atributo de vídeos por fila", () => {
+test("todos los selectores quedan bajo el atributo o bajo la barra de vídeos por fila", () => {
   assert.ok(RULES.length > 0);
+  const allowed = [
+    "html[data-youtube-groups-videos-per-row",
+    ".youtube-groups__grid-bar",
+    "html[dark] .youtube-groups__grid-bar",
+  ];
   for (const r of RULES) {
     for (const sel of r.selector.split(",").map((s) => s.trim())) {
       assert.ok(
-        sel.startsWith("html[data-youtube-groups-videos-per-row"),
-        `selector fuera del atributo: ${sel}`,
+        allowed.some((prefix) => sel.startsWith(prefix)),
+        `selector fuera del atributo y de la barra: ${sel}`,
       );
     }
   }
+});
+
+test("la opción pulsada de la barra usa el color de acento", () => {
+  const found = RULES.find(
+    (r) =>
+      /(^|\s)\.youtube-groups__grid-bar-option\[aria-pressed="true"\]/.test(
+        r.selector,
+      ) && r.body.includes("var(--yg-accent)"),
+  );
+  assert.ok(found, "regla de la opción pulsada con var(--yg-accent)");
 });

@@ -25,3 +25,60 @@ html[data-youtube-groups-videos-per-row]
   ytd-rich-item-renderer[is-in-first-column] {
   margin-left: calc(var(--ytd-rich-grid-item-margin) / 2) !important;
 }
+
+/* Barra «Vídeos por fila» sobre la cuadrícula del feed (ADR 0052) */
+.youtube-groups__grid-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 calc(var(--ytd-rich-grid-item-margin, 16px) / 2) 8px;
+  color: var(--yt-spec-text-secondary, #606060);
+  font-size: 1.4rem;
+}
+
+.youtube-groups__grid-bar-options {
+  display: inline-flex;
+  gap: 0;
+}
+
+.youtube-groups__grid-bar-option {
+  border-radius: 0;
+  border: 1px solid var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.1));
+  color: var(--yt-spec-text-primary, #0f0f0f);
+  background: var(--yt-spec-badge-chip-background, rgba(0, 0, 0, 0.05));
+}
+
+.youtube-groups__grid-bar-option + .youtube-groups__grid-bar-option {
+  margin-left: -1px;
+}
+
+.youtube-groups__grid-bar-option:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.youtube-groups__grid-bar-option:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.youtube-groups__grid-bar-option[aria-pressed="true"] {
+  color: var(--yg-accent-text);
+  background: var(--yg-accent);
+  border-color: var(--yg-accent);
+}
+
+html[dark] .youtube-groups__grid-bar {
+  color: var(--yt-spec-text-secondary, #aaaaaa);
+}
+
+html[dark] .youtube-groups__grid-bar-option {
+  color: var(--yt-spec-text-primary, #f1f1f1);
+  border-color: var(--yt-spec-10-percent-layer, rgba(255, 255, 255, 0.2));
+  background: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1));
+}
+
+html[dark] .youtube-groups__grid-bar-option[aria-pressed="true"] {
+  color: var(--yg-accent-text);
+  background: var(--yg-accent);
+  border-color: var(--yg-accent);
+}
