@@ -87,7 +87,7 @@ Los scripts de contenido son scripts clásicos (sin módulos ES) que se cargan e
   eventos de paso del ratón para que YouTube no la tome por la miniatura y arranque su vista previa; mientras
   `ytd-video-preview` está activa sobre la tarjeta (capa superior del navegador, que ningún `z-index` supera), la misma
   columna se mueve dentro de ella (clase `youtube-groups__card-actions--in-preview`) y vuelve a la tarjeta al ocultarse
-  o cambiar de tarjeta, sin hacerlo con un desplegable abierto (ADR 0053); si aún no hay
+  o cambiar de tarjeta, aunque haya un desplegable abierto (ADR 0053); si aún no hay
   miniatura, va tras el canal con los textos visibles y se mueve a la miniatura en un procesado posterior;
   en búsqueda, los resultados de canal (`ytd-channel-renderer`) reciben solo "Añadir a grupo". Las recomendaciones de
   `/watch` son `yt-lockup-view-model` (los de listas y mixes quedan excluidos de `VIDEO_CARD_SELECTOR`); si la

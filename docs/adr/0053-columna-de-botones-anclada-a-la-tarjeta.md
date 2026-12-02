@@ -34,7 +34,7 @@ siguiente procesado.
   `z-index`; en Firefox, `elementsFromPoint` sobre la columna devolvía primero su `video`. Por eso, mientras está activa
   (visible y con tamaño) sobre una tarjeta con columna, el **mismo nodo** de la columna se mueve como último hijo de
   `ytd-video-preview` con la clase `youtube-groups__card-actions--in-preview`, y vuelve a su tarjeta al ocultarse la
-  vista previa o pasar a otra tarjeta. Si hay un desplegable abierto, la columna no vuelve hasta cerrarlo. Si la vista
+  vista previa o pasar a otra tarjeta. Vuelve de inmediato aunque haya un desplegable abierto (vive en `document.body` y sigue usable); al cerrar uno se recalcula el estado. Si la vista
   previa es `position: static`, lleva `data-youtube-groups-preview-host` (`position: relative`) mientras alberga la
   columna. Se detecta con un `MutationObserver` de atributos de la vista previa y un `mouseover` del documento en
   captura, ambos limitados a una comprobación por frame.

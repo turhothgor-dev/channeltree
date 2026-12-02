@@ -281,7 +281,7 @@ test("un clic en un botón de la columna dentro de la vista previa no llega a la
   );
 });
 
-test("con el desplegable abierto, ocultar la vista previa no devuelve la columna hasta cerrarlo", async () => {
+test("con el desplegable abierto, ocultar la vista previa devuelve la columna y el desplegable sigue abierto", async () => {
   const { dom, first, preview } = await loadPreviewScene({
     store: groupsStore([makeGroup("A")]),
   });
@@ -297,13 +297,16 @@ test("con el desplegable abierto, ocultar la vista previa no devuelve la columna
 
   preview.hidden = true;
   await dom.flush();
-  assert.strictEqual(control.parentElement, preview);
-
-  dropdown.remove();
-  dom.document.body.dispatchEvent(
-    new dom.window.MouseEvent("mouseover", { bubbles: true }),
+  assert.strictEqual(control.parentElement, first);
+  assert.ok(!control.classList.contains(PREVIEW_CLASS));
+  const form = dropdown.querySelector(
+    ".youtube-groups__subscription-groups-form",
   );
+  assert.strictEqual(form.hidden, false);
+
+  dropdown.querySelector(".youtube-groups__subscription-cancel-button").click();
   await dom.flush();
+  assert.strictEqual(form.hidden, true);
   assert.strictEqual(control.parentElement, first);
 });
 

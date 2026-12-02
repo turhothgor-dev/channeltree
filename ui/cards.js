@@ -362,8 +362,6 @@ const YouTubeGroupsCards = (() => {
     const PREVIEW_SELECTOR = "ytd-video-preview";
     const PREVIEW_CLASS = "youtube-groups__card-actions--in-preview";
     const PREVIEW_HOST_ATTRIBUTE = "data-youtube-groups-preview-host";
-    const OPEN_DROPDOWN_SELECTOR =
-      ".youtube-groups__subscription-dropdown, .youtube-groups__playlist-dropdown";
     let previewWatchStarted = false;
     let previewObserver = null;
     let observedPreview = null;
@@ -439,10 +437,8 @@ const YouTubeGroupsCards = (() => {
       ) {
         return;
       }
-      // Con el desplegable abierto, la columna no se mueve hasta cerrarlo
-      if (movedControl && document.querySelector(OPEN_DROPDOWN_SELECTOR)) {
-        return;
-      }
+      // La columna vuelve a su tarjeta en cuanto termina la vista previa, haya
+      // o no un desplegable abierto (vive en document.body; ADR 0053)
       returnControlToCard();
       if (!card) {
         return;
@@ -479,6 +475,8 @@ const YouTubeGroupsCards = (() => {
       }
       previewWatchStarted = true;
       document.addEventListener("mouseover", scheduleSyncPreview, true);
+      // Cerrar un desplegable (Cancelar, Guardar...) recalcula el estado
+      document.addEventListener("click", scheduleSyncPreview, true);
     }
 
     const CHANNEL_RESULT_SELECTOR = "ytd-channel-renderer";
