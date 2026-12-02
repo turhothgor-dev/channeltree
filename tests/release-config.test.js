@@ -29,6 +29,21 @@ test("el Makefile declara los objetivos de release con comentario ##", () => {
   }
 });
 
+test("el manifiesto no declara update_url", () => {
+  const manifest = JSON.parse(read("manifest.json"));
+  assert.ok(!("update_url" in manifest), "update_url en la raíz");
+  const gecko = (manifest.browser_specific_settings || {}).gecko || {};
+  assert.ok(!("update_url" in gecko), "update_url en gecko");
+});
+
+test("no hay carpeta releases/", () => {
+  assert.strictEqual(
+    fs.existsSync(path.join(root, "releases")),
+    false,
+    "releases/ no debe existir: los paquetes firmados no se versionan, se publican en AMO (ADR 0048)",
+  );
+});
+
 const hasMake =
   process.platform !== "win32" &&
   spawnSync("make", ["--version"], { stdio: "ignore" }).status === 0;

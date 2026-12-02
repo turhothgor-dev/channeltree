@@ -38,3 +38,6 @@ de AMO tomadas del entorno de la persona (`AMO_JWT_ISSUER`, `AMO_JWT_SECRET`). L
 - El nombre "YouTube Groups" empieza por una marca de terceros; si la revisión lo pide, habrá que renombrarla (p. ej.
   "Groups for YouTube") en un plan aparte. Resuelto en el ADR 0050: «ChannelTree: YouTube Subscriptions & Groups».
 - Windows nativo no es objetivo del script de empaquetado (bash); allí se usa WSL.
+- Confirmada el 2026-12-02, después de un intento de autodistribución que no funcionaba (`update_url` en la raíz y
+  `releases/` con un `.xpi` sin firmar). Su análisis está en el ADR 0054, rechazado. Un test impide que el manifiesto
+  declare `update_url` y que vuelva la carpeta `releases/`.
