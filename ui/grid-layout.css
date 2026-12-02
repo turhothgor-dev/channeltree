@@ -26,15 +26,20 @@ html[data-youtube-groups-videos-per-row]
   margin-left: calc(var(--ytd-rich-grid-item-margin) / 2) !important;
 }
 
-/* Barra «Vídeos por fila» sobre la cuadrícula del feed (ADR 0052) */
+/* Barra «Vídeos por fila» junto al título de la sección del feed (ADR 0052).
+   Vive dentro del h2 del título: anula lo que hereda de él. */
 .youtube-groups__grid-bar {
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
-  margin: 0 calc(var(--ytd-rich-grid-item-margin, 16px) / 2) 8px;
+  margin: 0 0 0 12px;
   color: var(--yt-spec-text-secondary, #606060);
   font-size: 1.4rem;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .youtube-groups__grid-bar-options {

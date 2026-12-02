@@ -55,6 +55,18 @@ test("todos los selectores quedan bajo el atributo o bajo la barra de vídeos po
   }
 });
 
+test("la barra anula el estilo heredado del título y no se encoge", () => {
+  const found = RULES.find(
+    (r) =>
+      r.selector === ".youtube-groups__grid-bar" &&
+      r.body.includes("flex: none") &&
+      r.body.includes("font-weight: 400") &&
+      r.body.includes("text-transform: none") &&
+      !r.body.includes("justify-content: flex-end"),
+  );
+  assert.ok(found, "regla de la barra dentro del título");
+});
+
 test("la opción pulsada de la barra usa el color de acento", () => {
   const found = RULES.find(
     (r) =>

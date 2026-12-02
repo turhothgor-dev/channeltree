@@ -5,8 +5,9 @@
  * Vídeos por fila en suscripciones (ADR 0051 y 0052): pone o quita en `<html>`
  * el atributo `data-youtube-groups-videos-per-row`, del que cuelgan las reglas
  * de `ui/grid-layout.css`, y mantiene en el feed la barra
- * `#youtube-groups-grid-bar` (hermana anterior de `ytd-rich-grid-renderer`)
- * con la que se elige el valor. Se crea con `create(ctx)`; no toca el DOM
+ * `#youtube-groups-grid-bar` (justo después de `#title-text` en el `h2` de la
+ * primera sección con cabecera; si no la hay, hermana anterior de
+ * `ytd-rich-grid-renderer`) con la que se elige el valor. Se crea con `create(ctx)`; no toca el DOM
  * hasta `start()`.
  */
 const YouTubeGroupsGridLayout = (() => {
@@ -15,6 +16,9 @@ const YouTubeGroupsGridLayout = (() => {
   const BROWSE_SELECTOR =
     'ytd-browse[page-subtype="subscriptions"]:not([hidden])';
   const GRID_SELECTOR = `${BROWSE_SELECTOR} ytd-rich-grid-renderer`;
+  const TITLE_HEADING_SELECTOR =
+    `${GRID_SELECTOR} ytd-rich-section-renderer ytd-shelf-renderer ` +
+    "#title-container h2";
 
   /**
    * Crea el componente.
@@ -139,11 +143,36 @@ const YouTubeGroupsGridLayout = (() => {
       return bar;
     }
 
-    /** @returns {boolean} Si la barra está justo antes de la cuadrícula visible. */
+    /**
+     * Busca el título de la primera sección con cabecera de la cuadrícula
+     * visible, por estructura y sin depender del texto.
+     * @returns {Element|null} `#title-text` hijo directo del `h2`, o null.
+     */
+    function findTitleAnchor() {
+      const headings = document.querySelectorAll(TITLE_HEADING_SELECTOR);
+      for (const heading of headings) {
+        for (const child of heading.children) {
+          if (child.id === "title-text") {
+            return child;
+          }
+        }
+      }
+      return null;
+    }
+
+    /** @returns {boolean} Si la barra está en su sitio (título o respaldo). */
     function isBarInPlace() {
+      if (bar === null || !bar.isConnected) {
+        return false;
+      }
+      const anchor = findTitleAnchor();
+      if (anchor) {
+        return (
+          bar.previousElementSibling === anchor &&
+          bar.parentElement === anchor.parentElement
+        );
+      }
       return (
-        bar !== null &&
-        bar.isConnected &&
         bar.nextElementSibling?.localName === "ytd-rich-grid-renderer" &&
         bar.closest(BROWSE_SELECTOR) !== null
       );
@@ -156,10 +185,18 @@ const YouTubeGroupsGridLayout = (() => {
       }
     }
 
-    /** Coloca la barra antes de la cuadrícula; sin cuadrícula, la quita. */
+    /**
+     * Coloca la barra tras el título de la sección; sin cabecera, antes de la
+     * cuadrícula; sin cuadrícula, la quita.
+     */
     function placeBar() {
       const element = ensureBar();
       if (isBarInPlace()) {
+        return;
+      }
+      const anchor = findTitleAnchor();
+      if (anchor) {
+        anchor.after(element);
         return;
       }
       const grid = document.querySelector(GRID_SELECTOR);

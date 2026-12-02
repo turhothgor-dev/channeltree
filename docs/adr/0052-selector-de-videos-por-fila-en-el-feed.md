@@ -24,6 +24,12 @@ ya sabe cuándo se está en suscripciones y recibe cada lote del `MutationObserv
 - Punto de inserción: **hermano anterior** de `ytd-rich-grid-renderer` dentro de
   `ytd-browse[page-subtype="subscriptions"]:not([hidden])`, no dentro del renderer. Así no la borra un re-render de los
   hijos de la cuadrícula y las reglas de `ui/grid-layout.css` sobre la cuadrícula no la afectan.
+- Revisión (2026-12-02, tras probarlo en Firefox): la persona prefiere el selector junto al título de la sección. La
+  barra se inserta ahora en el `h2` de `ytd-rich-section-renderer ytd-shelf-renderer #title-container`, justo después de
+  `#title-text`, buscado por estructura y no por texto (que cambia con el idioma). Si no hay cabecera, se usa el punto
+  anterior (hermano anterior de `ytd-rich-grid-renderer`) como respaldo, y la barra pasa al título cuando aparece. Al
+  vivir en contenido que YouTube repinta, `sync()` y `noteMutations()` la recolocan; el CSS anula lo que hereda del
+  título (tamaño, peso, interlineado, mayúsculas) y la barra no se encoge.
 - Solo existe en suscripciones y con los ajustes leídos; se quita al salir (en `yt-navigate-start` con la ruta de
   destino, como el atributo). Si YouTube la saca de su sitio o cambia la cuadrícula, una comprobación como mucho por
   frame (desde `noteMutations`, solo en suscripciones) la vuelve a colocar; nunca hay dos.

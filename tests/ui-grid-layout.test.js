@@ -194,6 +194,69 @@ test("una cuadrícula en un ytd-browse oculto no lleva barra", async () => {
   assert.strictEqual(dom.document.querySelector(BAR), null);
 });
 
+const SECTION_HTML =
+  '<ytd-rich-section-renderer><div id="content"><ytd-shelf-renderer>' +
+  '<div id="dismissible"><div class="grid-subheader"><div id="title-container">' +
+  '<h2><yt-icon id="icon"></yt-icon><div id="title-text"><span id="title">Más recientes</span></div>' +
+  '<div id="sort-filter"></div></h2></div></div></div></ytd-shelf-renderer></div>' +
+  "</ytd-rich-section-renderer>";
+const HEADER_FEED_HTML = FEED_HTML.replace(
+  '<div id="contents"></div>',
+  `<div id="contents">${SECTION_HTML}</div>`,
+);
+
+/**
+ * Crea una sección nueva con cabecera, como la repinta YouTube.
+ * @param {Object} dom - Resultado de loadDom.
+ * @returns {Element} Sección.
+ */
+function newSection(dom) {
+  const holder = dom.document.createElement("div");
+  holder.innerHTML = SECTION_HTML;
+  return holder.firstElementChild;
+}
+
+test("con cabecera, la barra queda justo después de #title-text en el h2", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, HEADER_FEED_HTML);
+  const bar = dom.document.querySelector(BAR);
+  assert.strictEqual(dom.document.querySelectorAll(BAR).length, 1);
+  assert.strictEqual(bar.previousElementSibling.id, "title-text");
+  assert.strictEqual(bar.parentElement.localName, "h2");
+});
+
+test("si la cabecera aparece después, la barra pasa del respaldo al título", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, FEED_HTML);
+  const grid = dom.document.querySelector(GRID);
+  assert.strictEqual(dom.document.querySelector(BAR).nextElementSibling, grid);
+
+  grid.querySelector("#contents").append(newSection(dom));
+  await dom.flush();
+  assert.strictEqual(dom.document.querySelectorAll(BAR).length, 1);
+  assert.strictEqual(
+    dom.document.querySelector(BAR).previousElementSibling.id,
+    "title-text",
+  );
+});
+
+test("si YouTube repinta la sección, la barra vuelve al título nuevo", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, HEADER_FEED_HTML);
+  const fresh = newSection(dom);
+  dom.document.querySelector("ytd-rich-section-renderer").replaceWith(fresh);
+  await dom.flush();
+  const bars = dom.document.querySelectorAll(BAR);
+  assert.strictEqual(bars.length, 1);
+  assert.ok(fresh.contains(bars[0]));
+  assert.strictEqual(bars[0].previousElementSibling.id, "title-text");
+});
+
+test("fuera de suscripciones la barra del título se quita", async () => {
+  const dom = await load(5, SUBSCRIPTIONS_URL, HEADER_FEED_HTML);
+  dom.document.dispatchEvent(
+    new dom.window.CustomEvent("yt-navigate-start", { detail: { url: "/" } }),
+  );
+  assert.strictEqual(dom.document.querySelector(BAR), null);
+});
+
 test("si guardar falla, la barra vuelve a 5, se habilita y avisa", async () => {
   const dom = await load(5, SUBSCRIPTIONS_URL, FEED_HTML);
   const originalSet = dom.browser.storage.local.set;
