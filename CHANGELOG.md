@@ -1,9 +1,26 @@
+<!-- markdownlint-configure-file { "MD024": { "siblings_only": true } } -->
+
 # Registro de cambios
 
 Todos los cambios relevantes de ChannelTree se anotan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
+
+## [1.1.0] - 2026-12-02
+
+### Añadido
+
+- **Vídeos por fila en Suscripciones**: elige 3, 5, 8 o Automático junto a "Más recientes" o en Ajustes.
+
+### Corregido
+
+- Los botones de la miniatura ya no desaparecen al mostrarse la vista previa del vídeo.
+- La rueda del ratón desplaza la lista de grupos o de listas en lugar de la página.
+
+### Eliminado
+
+- `update_url` del manifiesto y la carpeta `releases/`: la extensión se distribuye solo por AMO.
 
 ## [1.0.0] - 2026-11-24
 

@@ -10,6 +10,7 @@ export default {
     "package-lock.json",
     "web-ext-config.mjs",
     "docs",
+    "ai",
     "scripts",
     "README.md",
     "CHANGELOG.md",
