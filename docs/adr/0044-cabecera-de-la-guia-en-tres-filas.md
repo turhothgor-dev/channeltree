@@ -5,6 +5,7 @@
 - Modifica: [0017](0017-menu-de-opciones-en-la-guia.md) (punto 5: posición de crear, editar, "Limpiar selección" y el
   engranaje) y la presentación de la sección de [0010](0010-seccion-en-la-guia-de-youtube-fija.md) (la mecánica de la
   columna no cambia)
+- Modificada por: [0056](0056-barra-de-grupos-en-la-guia-colapsada.md) (punto 3: «Suscripciones» es un enlace)
 
 ## Contexto
 

@@ -35,6 +35,8 @@ cada uno está en su ADR.
 
 - **Iconos de la extensión en el manifiesto**: declarar `icons` en `manifest.json`, para que la extensión tenga icono
   propio en Firefox. **Implementado** (2026-12-29). Planes: `2026-12-29-iconos-manifiesto`
+- **Panel colapsado de YouTube**: mostrar los grupos también cuando YouTube colapsa su panel lateral, y abrir
+  Suscripciones desde ChannelTree. Plan: `2026-12-29-guia-colapsada`.
 - **Terminar la adopción del estándar**: decidir si los ficheros del kit se versionan, corregir lo que `AGENTS.md` cita y
   ya no es cierto y archivar los planes cerrados. Informe en el plan `2026-12-29-adoptar-estandar`.
 
