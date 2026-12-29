@@ -9,6 +9,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+### Añadido
+
+- Icono propio de la extensión en Firefox.
+
 ### Corregido
 
 - Los vídeos por fila ya no se sincronizan entre equipos: cada uno conserva los suyos, según su

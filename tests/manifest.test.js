@@ -69,6 +69,20 @@ test("options_ui y background apuntan a ficheros existentes, sin permisos nuevos
   assert.deepStrictEqual(manifest.permissions, ["storage"]);
 });
 
+test("icons declara 48 y 96, los ficheros existen y el SVG es cuadrado", () => {
+  const { icons } = readManifest();
+  assert.deepStrictEqual(Object.keys(icons ?? {}), ["48", "96"]);
+  for (const file of Object.values(icons)) {
+    const iconFile = path.join(ROOT, file);
+    assert.ok(fs.existsSync(iconFile), file);
+    const svg = fs.readFileSync(iconFile, "utf8");
+    const viewBox = /<svg\b[^>]*\bviewBox="([^"]+)"/.exec(svg)?.[1];
+    assert.ok(viewBox, `${file} sin viewBox`);
+    const [, , width, height] = viewBox.split(/\s+/).map(Number);
+    assert.ok(width > 0 && width === height, `${file}: ${viewBox}`);
+  }
+});
+
 test("commands declara open-editor y clear-selection con su atajo y descripción", () => {
   const { commands } = readManifest();
   assert.deepStrictEqual(Object.keys(commands), [
