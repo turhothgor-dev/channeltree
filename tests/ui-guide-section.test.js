@@ -897,7 +897,6 @@ test("Suscripciones quita el filtro y no navega si ya se está en suscripciones"
 });
 
 test("Suscripciones en inicio pulsa una vez el enlace de YouTube, no el propio", async () => {
-  // Como en la guía de una sola sección: el enlace propio va antes
   const dom = await loadWithGuide({
     url: "https://www.youtube.com/",
     html: SINGLE_SECTION_HTML,
@@ -912,7 +911,7 @@ test("Suscripciones con Ctrl deja actuar al navegador", async () => {
   assert.deepStrictEqual(result, { prevented: false, youtubeClicks: 0 });
 });
 
-test("con una sola sección en la guía, ChannelTree va la primera", async () => {
+test("con una sola sección en la guía, ChannelTree va debajo", async () => {
   for (const html of [
     SINGLE_SECTION_HTML,
     // Los enlaces de "Más de YouTube" aún no han cargado
@@ -921,7 +920,7 @@ test("con una sola sección en la guía, ChannelTree va la primera", async () =>
     const dom = await loadWithGuide({ html });
     const sections = dom.document.querySelector("#sections");
     assert.strictEqual(sections.children.length, 2);
-    assert.strictEqual(sections.firstElementChild.id, GUIDE.slice(1));
+    assert.strictEqual(sections.lastElementChild.id, GUIDE.slice(1));
   }
 });
 

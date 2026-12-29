@@ -546,7 +546,7 @@ const YouTubeGroupsGuideSection = (() => {
     /**
      * Sección de la guía tras la que va la nuestra: la anterior a "Más de
      * YouTube", o la primera si no se encuentra. Con una sola sección, la
-     * nuestra va delante aunque falten enlaces por cargar (ADR 0056).
+     * nuestra va detrás aunque falten enlaces por cargar (ADR 0057).
      * @param {Element} container - Contenedor `#sections` de la guía.
      * @returns {Element|null} Sección que debe quedar justo antes de la nuestra
      *   (`null` si la nuestra debe ir la primera).
@@ -556,7 +556,7 @@ const YouTubeGroupsGuideSection = (() => {
         container.querySelectorAll(":scope > ytd-guide-section-renderer"),
       );
       if (sections.length === 1) {
-        return null;
+        return sections[0];
       }
       const hrefs = sections.map((section) =>
         Array.from(section.querySelectorAll("a[href]")).map((a) =>
