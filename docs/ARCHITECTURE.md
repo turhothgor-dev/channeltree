@@ -422,7 +422,8 @@ altura limitada a la ventana (modifica 0017, 0032 y 0033): [ADR 0045](adr/0045-m
 [ADR 0050](adr/0050-nombre-channeltree.md). Los vídeos por fila en suscripciones con las variables de la cuadrícula
 de YouTube (amplía 0003 y 0010): [ADR 0051](adr/0051-videos-por-fila-en-suscripciones.md). El selector de vídeos por fila también en el feed (modifica
 0051): [ADR 0052](adr/0052-selector-de-videos-por-fila-en-el-feed.md). Los vídeos por fila son de cada equipo y no se
-sincronizan (modifica 0028 y 0051): [ADR 0055](adr/0055-videos-por-fila-propio-de-cada-equipo.md).
+sincronizan (modifica 0028 y 0051): [ADR 0055](adr/0055-videos-por-fila-propio-de-cada-equipo.md). Los vistos y los vídeos
+nuevos se sincronizan fusionando (modifica 0028): [ADR 0058](adr/0058-sincronizar-vistos-y-videos-nuevos.md).
 La descripción de cada canal en las suscripciones: [ADR 0034](adr/0034-descripcion-de-canal-en-suscripciones.md). La
 cabecera de la guía en tres filas: [ADR 0044](adr/0044-cabecera-de-la-guia-en-tres-filas.md). Los grupos en la guía
 colapsada y «Suscripciones» como enlace (amplía 0010 y 0012, modifica 0044):
