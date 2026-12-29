@@ -754,10 +754,9 @@ test("parseSyncData devuelve lo mismo que parseBackup para grupos, ajustes y ocu
     "settings",
   ]);
   assert.deepStrictEqual(plain(result.data.groups), plain(full.data.groups));
-  assert.deepStrictEqual(
-    plain(result.data.settings),
-    plain(full.data.settings),
-  );
+  // Los ajustes propios del equipo no se sincronizan (ADR 0055).
+  const { videosPerRow, ...shared } = plain(full.data.settings);
+  assert.deepStrictEqual(plain(result.data.settings), shared);
   assert.deepStrictEqual(
     plain(result.data.hiddenChannels),
     plain(full.data.hiddenChannels),
@@ -812,7 +811,7 @@ test("parseBackup sin showNewBadge en la copia da true", () => {
   assert.strictEqual(result.data.settings.showNewBadge, true);
 });
 
-test("parseBackup y parseSyncData conservan videosPerRow y sin el campo dan 0", () => {
+test("parseBackup conserva videosPerRow (sin el campo, 0) y parseSyncData lo quita", () => {
   const { YouTubeGroupsBackup: B } = loadModules();
   const { videosPerRow, ...base } = sample().settings;
 
@@ -826,15 +825,10 @@ test("parseBackup y parseSyncData conservan videosPerRow y sin el campo dan 0", 
     B.parseBackup(envelope({ settings: base })).data.settings.videosPerRow,
     0,
   );
-  assert.strictEqual(
-    B.parseSyncData(syncRaw({ settings: sample().settings })).data.settings
-      .videosPerRow,
-    5,
-  );
-  assert.strictEqual(
-    B.parseSyncData(syncRaw({ settings: base })).data.settings.videosPerRow,
-    0,
-  );
+  for (const settings of [sample().settings, base]) {
+    const { data } = B.parseSyncData(syncRaw({ settings }));
+    assert.ok(!("videosPerRow" in data.settings));
+  }
 });
 
 test("parseSyncData sin hiddenChannels devuelve un objeto vacío", () => {

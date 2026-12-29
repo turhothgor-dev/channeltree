@@ -7,6 +7,13 @@ Todos los cambios relevantes de ChannelTree se anotan en este fichero.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Corregido
+
+- Los vídeos por fila ya no se sincronizan entre equipos: cada uno conserva los suyos, según su
+  pantalla.
+
 ## [1.1.0] - 2026-12-02
 
 ### Añadido

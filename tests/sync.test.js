@@ -142,6 +142,19 @@ test("decideIncoming aplica las reglas de recepción", () => {
   assert.strictEqual(Sync.decideIncoming({ replica: ok, state }), "pull");
 });
 
+test("decideIncoming ignora una réplica cuyo contentHash es lastHash", () => {
+  const meta = { deviceId: "otro", hash: "h2", updatedAt: 100 };
+  const state = { deviceId: "yo", lastHash: "h1", dirtySince: null };
+
+  assert.strictEqual(
+    Sync.decideIncoming({
+      replica: { status: "ok", meta, contentHash: "h1" },
+      state,
+    }),
+    "ignore",
+  );
+});
+
 test("el mock de storage.sync lanza el error de cuota sin escribir", async () => {
   const perItem = createSyncArea();
   const big = "x".repeat(8193 - 1 - 2);
@@ -373,6 +386,77 @@ test("pull con réplica incompleta o JSON no válido no escribe datos", async ()
   assert.strictEqual(result.result, "error");
   assert.strictEqual(store.youtubeSync.status, "error");
   assert.deepStrictEqual(store.youtubeGroups, groupsBefore);
+});
+
+// Ajustes tal como los escribía la 1.1.0 en la réplica.
+const SETTINGS_1_1_0 = Object.freeze({
+  watchedMode: "dim",
+  outsideMode: "hide",
+  autoMarkPercent: 80,
+  accentColor: "#1a73e8",
+  backgroundRefresh: true,
+  showNewBadge: true,
+  videosPerRow: 0,
+});
+
+test("la réplica no lleva videosPerRow", async () => {
+  const { mock, store, YouTubeGroupsSync: S } = setup(3);
+  store.youtubeSettings = {
+    version: 1,
+    settings: { ...SETTINGS_1_1_0, videosPerRow: 5 },
+  };
+
+  const { text } = await S.buildLocalPayload();
+  await S.push({ now: () => 5000 });
+
+  assert.ok(!text.includes("videosPerRow"));
+  assert.ok(!JSON.stringify(mock.data).includes("videosPerRow"));
+});
+
+test("pull conserva los vídeos por fila locales y aplica los demás ajustes", async () => {
+  const { videosPerRow, ...withoutField } = SETTINGS_1_1_0;
+  for (const remoteSettings of [
+    withoutField,
+    { ...SETTINGS_1_1_0, videosPerRow: 8 },
+  ]) {
+    const { mock, store, YouTubeGroupsSync: S } = setup(3);
+    store.youtubeSettings = {
+      version: 1,
+      settings: { ...SETTINGS_1_1_0, videosPerRow: 5 },
+    };
+    const text = S.stableStringify({
+      groups: makeGroups(3),
+      settings: { ...remoteSettings, watchedMode: "hide" },
+      hiddenChannels: {},
+    });
+    mock.inject(S.buildReplica(text, { deviceId: "dev-b", now: 9000 }).items);
+
+    const result = await S.pull({ now: () => 9500 });
+
+    assert.strictEqual(result.result, "imported");
+    assert.strictEqual(store.youtubeSettings.settings.videosPerRow, 5);
+    assert.strictEqual(store.youtubeSettings.settings.watchedMode, "hide");
+    const { hash } = await S.buildLocalPayload();
+    assert.strictEqual(store.youtubeSync.lastHash, hash);
+  }
+});
+
+test("inspect considera igual una réplica 1.1.0 que solo difiere en videosPerRow", async () => {
+  const { mock, store, YouTubeGroupsSync: S } = setup(3);
+  store.youtubeSettings = {
+    version: 1,
+    settings: { ...SETTINGS_1_1_0, videosPerRow: 5 },
+  };
+  const text = S.stableStringify({
+    groups: makeGroups(3),
+    settings: { ...SETTINGS_1_1_0, videosPerRow: 8 },
+    hiddenChannels: {},
+  });
+  mock.inject(S.buildReplica(text, { deviceId: "dev-b", now: 9000 }).items);
+
+  const status = await S.inspect();
+
+  assert.strictEqual(status.remote.sameAsLocal, true);
 });
 
 test("sin storage.sync push y pull devuelven unavailable", async () => {

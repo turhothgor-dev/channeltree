@@ -220,9 +220,26 @@ const YouTubeGroupsSync = (() => {
   }
 
   /**
+   * Hash del contenido de una réplica "ok" ya validado y sin los ajustes
+   * propios del equipo, para compararlo con lo local aunque la haya escrito la
+   * 1.1.0 (ADR 0055).
+   *
+   * @param {{ meta: Object, text: string }} replica - Réplica "ok".
+   * @returns {string} Hash; `meta.hash` si no se puede leer o validar.
+   */
+  function hashContent({ meta, text }) {
+    try {
+      const { data } = YouTubeGroupsBackup.parseSyncData(JSON.parse(text));
+      return hashText(stableStringify(data));
+    } catch {
+      return meta.hash;
+    }
+  }
+
+  /**
    * Decide qué hacer con la réplica leída.
    *
-   * @param {{ replica: { status: string, meta: Object|null }, state: Object }} input - Réplica y estado local.
+   * @param {{ replica: { status: string, meta: Object|null, contentHash?: string }, state: Object }} input - Réplica y estado local.
    * @returns {"ignore"|"push"|"pull"} Acción.
    */
   function decideIncoming({ replica, state }) {
@@ -230,7 +247,14 @@ const YouTubeGroupsSync = (() => {
       return "ignore";
     }
     const { meta } = replica;
-    if (meta.deviceId === state.deviceId || meta.hash === state.lastHash) {
+    // Los dos hashes: `meta.hash` reconoce una réplica ya vista con el formato
+    // de la 1.1.0; `contentHash`, una con el mismo contenido (ADR 0055).
+    if (
+      meta.deviceId === state.deviceId ||
+      meta.hash === state.lastHash ||
+      (replica.contentHash !== undefined &&
+        replica.contentHash === state.lastHash)
+    ) {
       return "ignore";
     }
     if (state.dirtySince !== null && state.dirtySince > meta.updatedAt) {
@@ -284,6 +308,34 @@ const YouTubeGroupsSync = (() => {
   }
 
   /**
+   * Adapta `lastHash` si lo calculó la 1.1.0, que incluía `videosPerRow`: si
+   * coincide con el de lo local con cualquiera de sus valores, lo local ya
+   * estaba sincronizado (ADR 0055).
+   *
+   * @param {Object} state - Estado de sincronización.
+   * @returns {Promise<Object>} Estado vigente.
+   */
+  async function migrateLastHash(state) {
+    if (state.lastHash === null) {
+      return state;
+    }
+    const { hash, data } = await buildLocalPayload();
+    if (hash === state.lastHash) {
+      return state;
+    }
+    const synced = YouTubeGroupsSettings.VIDEOS_PER_ROW.some(
+      (videosPerRow) =>
+        hashText(
+          stableStringify({
+            ...data,
+            settings: { ...data.settings, videosPerRow },
+          }),
+        ) === state.lastHash,
+    );
+    return synced ? updateState({ lastHash: hash, dirtySince: null }) : state;
+  }
+
+  /**
    * @param {{ groups: Array, hiddenChannels: Object }} data - Datos validados.
    * @returns {boolean} true si no hay grupos ni canales ocultos.
    */
@@ -319,7 +371,7 @@ const YouTubeGroupsSync = (() => {
         status: replica.status,
         updatedAt: meta ? meta.updatedAt : null,
         fromThisDevice: Boolean(meta) && meta.deviceId === state.deviceId,
-        sameAsLocal: replica.status === "ok" && meta.hash === hash,
+        sameAsLocal: replica.status === "ok" && hashContent(replica) === hash,
       };
     }
     return {
@@ -455,9 +507,14 @@ const YouTubeGroupsSync = (() => {
     });
     const keys = YouTubeGroupsStorage.KEYS;
     try {
-      await YouTubeGroupsStorage.withLock(keys.settings, () =>
-        YouTubeGroupsStorage.saveSettings(data.settings),
-      );
+      // Sin updateSettings: pide este mismo cerrojo y se bloquearía.
+      await YouTubeGroupsStorage.withLock(keys.settings, async () => {
+        const local = await YouTubeGroupsSettings.getSettings();
+        await YouTubeGroupsStorage.saveSettings({
+          ...data.settings,
+          ...YouTubeGroupsSettings.pickDeviceSettings(local),
+        });
+      });
       await YouTubeGroupsStorage.withLock(keys.groups, () =>
         YouTubeGroupsStorage.saveGroups(groupsToSave),
       );
@@ -545,7 +602,12 @@ const YouTubeGroupsSync = (() => {
       }, DEBOUNCE_MS);
     };
 
-    const readRemote = async (area) => readReplica(await area.get(null));
+    const readRemote = async (area) => {
+      const replica = readReplica(await area.get(null));
+      return replica.status === "ok"
+        ? { ...replica, contentHash: hashContent(replica) }
+        : replica;
+    };
 
     /**
      * Si lo local difiere de lo último sincronizado y no está marcado como
@@ -580,10 +642,11 @@ const YouTubeGroupsSync = (() => {
     }
 
     async function handleLocalChange() {
-      const state = await YouTubeGroupsStorage.getSyncState();
+      let state = await YouTubeGroupsStorage.getSyncState();
       if (!state.enabled) {
         return;
       }
+      state = await migrateLastHash(state);
       const { hash } = await buildLocalPayload();
       if (hash === state.lastHash) {
         return;
@@ -600,6 +663,7 @@ const YouTubeGroupsSync = (() => {
       if (!area || !state.enabled) {
         return;
       }
+      state = await migrateLastHash(state);
       const replica = await readRemote(area);
       if (replica.status === "ok") {
         state = await markPendingIfChanged(state);
@@ -644,6 +708,7 @@ const YouTubeGroupsSync = (() => {
         if (!area || !state.enabled) {
           return;
         }
+        state = await migrateLastHash(state);
         const replica = await readRemote(area);
         if (replica.status === "empty" || replica.status === "invalid") {
           const { data } = await buildLocalPayload();
@@ -715,7 +780,7 @@ const YouTubeGroupsSync = (() => {
       const replica = await readRemote(area);
       if (replica.status === "ok" && replica.meta.deviceId !== deviceId) {
         const { hash } = await buildLocalPayload();
-        if (replica.meta.hash !== hash) {
+        if (replica.contentHash !== hash) {
           return { result: "choose", remoteUpdatedAt: replica.meta.updatedAt };
         }
         await updateState({

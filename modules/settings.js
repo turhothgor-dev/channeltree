@@ -16,6 +16,9 @@ const YouTubeGroupsSettings = (() => {
   const OUTSIDE_MODES = Object.freeze(["hide", "dim"]);
   const AUTO_MARK_PERCENTS = Object.freeze([0, 50, 80, 95]);
   const VIDEOS_PER_ROW = Object.freeze([0, 3, 5, 8]);
+  // Ajustes propios de cada equipo (dependen de su pantalla): no se sincronizan
+  // (ADR 0055).
+  const DEVICE_SETTINGS = Object.freeze(["videosPerRow"]);
 
   /**
    * Indica si un valor es un color `#rrggbb`.
@@ -89,6 +92,32 @@ const YouTubeGroupsSettings = (() => {
   }
 
   /**
+   * Copia de los ajustes sin los propios de cada equipo.
+   *
+   * @param {Object} settings - Ajustes.
+   * @returns {Object} Objeto nuevo sin las claves de `DEVICE_SETTINGS`.
+   */
+  function omitDeviceSettings(settings) {
+    return Object.fromEntries(
+      Object.entries(settings).filter(
+        ([key]) => !DEVICE_SETTINGS.includes(key),
+      ),
+    );
+  }
+
+  /**
+   * Solo los ajustes propios de cada equipo.
+   *
+   * @param {Object} settings - Ajustes.
+   * @returns {Object} Objeto nuevo con las claves de `DEVICE_SETTINGS` presentes.
+   */
+  function pickDeviceSettings(settings) {
+    return Object.fromEntries(
+      Object.entries(settings).filter(([key]) => DEVICE_SETTINGS.includes(key)),
+    );
+  }
+
+  /**
    * Lee los ajustes guardados y los normaliza.
    *
    * @returns {Promise<{watchedMode: string, outsideMode: string, autoMarkPercent: number}>}
@@ -145,6 +174,9 @@ const YouTubeGroupsSettings = (() => {
     OUTSIDE_MODES,
     AUTO_MARK_PERCENTS,
     VIDEOS_PER_ROW,
+    DEVICE_SETTINGS,
+    omitDeviceSettings,
+    pickDeviceSettings,
     normalizeSettings,
     getSettings,
     updateSettings,

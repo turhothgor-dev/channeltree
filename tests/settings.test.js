@@ -387,6 +387,19 @@ test("updateSettings rechaza claves y valores inválidos sin leer ni escribir", 
   }
 });
 
+test("omitDeviceSettings y pickDeviceSettings separan videosPerRow sin mutar la entrada", () => {
+  const { YouTubeGroupsSettings: S } = loadModules();
+  const settings = { ...DEFAULTS, videosPerRow: 5 };
+  const { videosPerRow, ...shared } = settings;
+
+  assert.deepStrictEqual(plain(S.DEVICE_SETTINGS), ["videosPerRow"]);
+  assert.deepStrictEqual(plain(S.omitDeviceSettings(settings)), shared);
+  assert.deepStrictEqual(plain(S.pickDeviceSettings(settings)), {
+    videosPerRow,
+  });
+  assert.deepStrictEqual(settings, { ...DEFAULTS, videosPerRow: 5 });
+});
+
 test("dos updateSettings a la vez conservan los dos cambios", async () => {
   const { YouTubeGroupsSettings: S, store } = loadModules({}, { latencyMs: 5 });
 

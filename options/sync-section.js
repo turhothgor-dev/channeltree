@@ -73,8 +73,9 @@ const YouTubeGroupsSyncSection = (() => {
       "Sincroniza los grupos (con sus palabras clave), los ajustes y los " +
         "canales ocultos con tu cuenta de Firefox. Requiere iniciar sesión " +
         "en Firefox con la sincronización de complementos activada. Los " +
-        "vídeos vistos y las listas no se sincronizan. Si cambias lo mismo " +
-        "en dos dispositivos antes de que se sincronicen, gana el último " +
+        "vídeos vistos, las listas y los vídeos por fila (que dependen de la " +
+        "pantalla de cada equipo) no se sincronizan. Si cambias lo mismo en " +
+        "dos dispositivos antes de que se sincronicen, gana el último " +
         "cambio: haz una copia de seguridad antes de activarla.",
     );
     const label = el("label", "options__cleanup-option");

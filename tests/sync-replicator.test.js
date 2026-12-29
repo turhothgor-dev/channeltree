@@ -95,6 +95,168 @@ function remoteItems(S, deviceId, updatedAt, groups = makeGroups(5, "remoto")) {
   return S.buildReplica(text, { deviceId, now: updatedAt }).items;
 }
 
+// Ajustes tal como los escribía la 1.1.0 en la réplica.
+const SETTINGS_1_1_0 = Object.freeze({
+  watchedMode: "dim",
+  outsideMode: "hide",
+  autoMarkPercent: 80,
+  accentColor: "#1a73e8",
+  backgroundRefresh: true,
+  showNewBadge: true,
+  videosPerRow: 0,
+});
+
+/** Texto canónico de la 1.1.0 para los datos de `setup()`. */
+function oldText(S, videosPerRow, groups = makeGroups(3)) {
+  return S.stableStringify({
+    groups,
+    settings: { ...SETTINGS_1_1_0, videosPerRow },
+    hiddenChannels: {},
+  });
+}
+
+/**
+ * Deja un equipo recién actualizado: ajustes guardados con `videosPerRow` y
+ * `lastHash` calculado como lo hacía la 1.1.0.
+ */
+function upgraded({
+  videosPerRow = 5,
+  oldVideosPerRow = videosPerRow,
+  dirtySince = null,
+} = {}) {
+  const env = setup();
+  const S = env.YouTubeGroupsSync;
+  env.store.youtubeSettings = {
+    version: 1,
+    settings: { ...SETTINGS_1_1_0, videosPerRow },
+  };
+  env.store.youtubeSync = {
+    ...env.store.youtubeSync,
+    lastHash: S.hashText(oldText(S, oldVideosPerRow)),
+    dirtySince,
+  };
+  return env;
+}
+
+const REMOTE_CHANGE = { "ygSync:meta": { newValue: {} } };
+
+test("cambiar solo videosPerRow no arma el temporizador ni escribe en sync", async () => {
+  const { mock, fake, replicator, store, YouTubeGroupsSync: S } = setup();
+  await S.push({ force: true, now: () => 1 });
+  const sets = mock.calls.set;
+  store.youtubeSettings = {
+    version: 1,
+    settings: { ...SETTINGS_1_1_0, videosPerRow: 8 },
+  };
+
+  await replicator.onStorageChanged(
+    { youtubeSettings: { newValue: {} } },
+    "local",
+  );
+
+  assert.strictEqual(fake.timers.armed, 0);
+  assert.strictEqual(store.youtubeSync.dirtySince, null);
+  assert.strictEqual(mock.calls.set, sets);
+});
+
+test("sin pérdida al actualizar: reconcile importa una réplica ajena anterior y no envía", async () => {
+  const { mock, replicator, store, YouTubeGroupsSync: S } = upgraded();
+  mock.inject(remoteItems(S, "dev-b", 500));
+
+  await replicator.reconcile();
+
+  assert.strictEqual(store.youtubeGroups.groups[0].channels.length, 5);
+  assert.strictEqual(store.youtubeSettings.settings.videosPerRow, 5);
+  assert.strictEqual(mock.data["ygSync:meta"].deviceId, "dev-b");
+  assert.strictEqual(mock.calls.set, 0);
+});
+
+test("sin pérdida al actualizar: una réplica anterior que llega por sync se importa y no se envía", async () => {
+  const { mock, replicator, store, YouTubeGroupsSync: S } = upgraded();
+  mock.inject(remoteItems(S, "dev-b", 500));
+
+  await replicator.onStorageChanged(REMOTE_CHANGE, "sync");
+
+  assert.strictEqual(store.youtubeGroups.groups[0].channels.length, 5);
+  assert.strictEqual(mock.data["ygSync:meta"].deviceId, "dev-b");
+  assert.strictEqual(mock.calls.set, 0);
+});
+
+test("al actualizar, un cambio solo de ajustes propios del equipo no queda pendiente", async () => {
+  const { fake, replicator, store } = upgraded();
+
+  await replicator.onStorageChanged(
+    { youtubeSettings: { newValue: {} } },
+    "local",
+  );
+
+  assert.strictEqual(store.youtubeSync.dirtySince, null);
+  assert.strictEqual(fake.timers.armed, 0);
+});
+
+test("al actualizar, un pendiente que era solo de videosPerRow se descarta", async () => {
+  const {
+    mock,
+    replicator,
+    store,
+    YouTubeGroupsSync: S,
+  } = upgraded({ videosPerRow: 8, oldVideosPerRow: 3, dirtySince: 700 });
+  mock.inject(
+    S.buildReplica(oldText(S, 3), { deviceId: "dev-b", now: 500 }).items,
+  );
+
+  await replicator.reconcile();
+
+  assert.strictEqual(store.youtubeSync.dirtySince, null);
+  assert.strictEqual(store.youtubeSync.lastReceivedAt, null);
+  assert.strictEqual(mock.calls.set, 0);
+});
+
+test("al actualizar, un cambio local de grupos sigue pendiente y se envía", async () => {
+  const { mock, replicator, store, YouTubeGroupsSync: S } = upgraded();
+  mock.inject(
+    S.buildReplica(oldText(S, 5), { deviceId: "dev-b", now: 500 }).items,
+  );
+  store.youtubeGroups = { version: 1, groups: makeGroups(4) };
+
+  await replicator.reconcile();
+
+  assert.strictEqual(mock.data["ygSync:meta"].deviceId, "dev-a");
+  const written = JSON.parse(S.readReplica(await mock.area.get(null)).text);
+  assert.strictEqual(written.groups[0].channels.length, 4);
+});
+
+test("una réplica 1.1.0 con el mismo contenido no se importa ni pide elegir", async () => {
+  const running = setup();
+  await running.YouTubeGroupsSync.push({ force: true, now: () => 1 });
+  running.mock.inject(
+    running.YouTubeGroupsSync.buildReplica(
+      oldText(running.YouTubeGroupsSync, 8),
+      { deviceId: "dev-b", now: 9000 },
+    ).items,
+  );
+
+  await running.replicator.reconcile();
+
+  assert.strictEqual(running.store.youtubeSync.lastReceivedAt, null);
+
+  const off = setup({ enabled: false });
+  off.mock.inject(
+    off.YouTubeGroupsSync.buildReplica(oldText(off.YouTubeGroupsSync, 8), {
+      deviceId: "dev-b",
+      now: 9000,
+    }).items,
+  );
+
+  const result = await off.replicator.handleMessage({
+    type: "youtube-groups:sync",
+    action: "enable",
+  });
+
+  assert.deepStrictEqual(plain(result), { result: "enabled" });
+  assert.strictEqual(off.store.youtubeSync.enabled, true);
+});
+
 test("un cambio local guarda dirtySince y no escribe hasta disparar el temporizador", async () => {
   const {
     mock,

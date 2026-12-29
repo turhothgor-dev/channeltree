@@ -429,7 +429,8 @@ const YouTubeGroupsBackup = (() => {
 
   /**
    * Valida los datos que se sincronizan entre dispositivos (grupos, ajustes
-   * y canales ocultos) con las mismas reglas que la copia de seguridad.
+   * y canales ocultos) con las mismas reglas que la copia de seguridad. Los
+   * ajustes propios de cada equipo quedan fuera (ADR 0055).
    *
    * @param {*} raw - Objeto con groups, settings y hiddenChannels (opcional).
    * @returns {{data: {groups: Array, settings: Object, hiddenChannels: Object}, dropped: number}}
@@ -441,7 +442,9 @@ const YouTubeGroupsBackup = (() => {
     }
     const counter = { dropped: 0 };
     const groups = parseGroups(raw.groups, null, new Set(), counter);
-    const settings = YouTubeGroupsSettings.normalizeSettings(raw.settings);
+    const settings = YouTubeGroupsSettings.omitDeviceSettings(
+      YouTubeGroupsSettings.normalizeSettings(raw.settings),
+    );
     const hiddenChannels =
       parseHiddenChannels(raw.hiddenChannels, counter) || {};
     return {
