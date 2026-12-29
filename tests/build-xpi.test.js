@@ -127,10 +127,66 @@ test("web-ext-config.mjs excluye del paquete los ficheros de desarrollo", async 
     "third_party",
     "README.md",
     "CHANGELOG.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "Makefile.ps1",
+    "format-md.ps1",
   ]) {
     assert.ok(config.ignoreFiles.includes(entry), entry);
   }
 });
+
+/** Ejecuta el script con `npx` y `unzip` simulados: el paquete "contiene" `entries`. */
+function runWithEntries(entries) {
+  const dir = makeRepo("1.0.0", []);
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "xpi-bin-"));
+  const stub = (name, body) =>
+    fs.writeFileSync(path.join(bin, name), `#!/usr/bin/env bash\n${body}\n`, {
+      mode: 0o755,
+    });
+  stub(
+    "npx",
+    "mkdir -p web-ext-artifacts && : > web-ext-artifacts/channeltree-1.0.0.zip",
+  );
+  stub("unzip", `printf '%s\\n' "$XPI_ENTRIES"`);
+  return spawnSync("bash", ["scripts/build-xpi.sh"], {
+    cwd: dir,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+      XPI_ENTRIES: entries.join("\n"),
+    },
+  });
+}
+
+test(
+  "build-xpi.sh solo admite en el paquete los ficheros de la extensión",
+  { skip },
+  () => {
+    const allowed = [
+      "manifest.json",
+      "background.js",
+      "content.js",
+      "LICENSE.md",
+      "THIRD_PARTY_NOTICES.md",
+      "icons/",
+      "icons/channeltree.svg",
+      "modules/",
+      "modules/sync.js",
+      "options/options.html",
+      "ui/panel.css",
+    ];
+    const ok = runWithEntries(allowed);
+    assert.equal(ok.status, 0, ok.stderr);
+    for (const extra of ["AGENTS.md", "otro.txt", "docs/ui/nota.md"]) {
+      const result = runWithEntries([...allowed, extra]);
+      assert.equal(result.status, 1, extra);
+      assert.ok(result.stderr.split("\n").includes(extra), extra);
+      assert.ok(!result.stderr.includes("manifest.json"), extra);
+    }
+  },
+);
 
 test("el paquete lleva LICENSE.md y THIRD_PARTY_NOTICES.md y el script los exige", async () => {
   const config = (

@@ -93,7 +93,8 @@ cp "$zip_path" "$xpi_path"
 
 entries="$(unzip -Z1 "$xpi_path")"
 
-extra="$(printf '%s\n' "$entries" | grep -E '^(docs/|tests/|third_party/|scripts/|ai/|node_modules/)|^(package\.json|package-lock\.json|Makefile|web-ext-config\.mjs)$' || true)"
+# Lista de lo permitido: cualquier otra entrada es un fichero ajeno a la extensión.
+extra="$(printf '%s\n' "$entries" | grep -vE '^(icons|modules|options|ui)/|^(manifest\.json|background\.js|content\.js|LICENSE\.md|THIRD_PARTY_NOTICES\.md)$' || true)"
 missing=""
 for required in manifest.json THIRD_PARTY_NOTICES.md LICENSE.md; do
   if ! printf '%s\n' "$entries" | grep -Fxq "$required"; then
