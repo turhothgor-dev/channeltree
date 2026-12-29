@@ -60,6 +60,7 @@
         "ui/icon-picker.css",
         "ui/toast.css",
         "ui/guide-section.css",
+        "ui/mini-guide.css",
         "ui/grid-layout.css",
         "ui/fullscreen.css"
       ],
@@ -101,6 +102,7 @@
         "ui/cards.js",
         "ui/grid-layout.js",
         "ui/guide-section.js",
+        "ui/mini-guide.js",
         "ui/settings-section.js",
         "ui/shortcuts-section.js",
         "ui/panel.js",

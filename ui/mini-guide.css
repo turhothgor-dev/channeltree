@@ -1,0 +1,113 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Javier López Diego */
+
+/* Barra de grupos en la guía colapsada de YouTube (ADR 0056). Las medidas
+   --yg-mini-guide-* las escribe ui/mini-guide.js. */
+.youtube-groups__mini-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 48px;
+  max-height: calc(100vh - var(--yg-mini-guide-top, 280px) - 12px);
+  margin-left: var(--yg-mini-guide-offset, 0);
+  padding-top: 8px;
+}
+
+/* Desplazable sin barra visible; el botón de quitar filtros queda fijo. */
+.youtube-groups__mini-guide-list {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.youtube-groups__mini-guide-group {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 48px;
+  height: 40px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.youtube-groups__mini-guide-group--active {
+  background: var(--yt-spec-badge-chip-background, #f2f2f2);
+}
+
+html[dark] .youtube-groups__mini-guide-group--active {
+  background: var(--yt-spec-badge-chip-background, #272727);
+}
+
+.youtube-groups__mini-guide-group:hover,
+html[dark] .youtube-groups__mini-guide-group:hover {
+  color: var(--yg-accent-text, #ffffff);
+  background: var(--yg-accent, #1a73e8);
+}
+
+.youtube-groups__mini-guide-group:focus-visible {
+  outline: 2px solid var(--yt-spec-call-to-action, #065fd4);
+  outline-offset: -2px;
+}
+
+html[dark] .youtube-groups__mini-guide-group:focus-visible {
+  outline-color: var(--yt-spec-call-to-action, #3ea6ff);
+}
+
+.youtube-groups__mini-guide-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--yg-group-color, transparent);
+  border-radius: 50%;
+}
+
+.youtube-groups__mini-guide-mark--initials {
+  color: var(--yg-bullet-text, #0f0f0f);
+  background: var(--yg-group-color, #909090);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.youtube-groups__mini-guide-mark .youtube-groups__icon {
+  margin-right: 0;
+}
+
+.youtube-groups__mini-guide-count {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  color: var(--yg-accent-text, #ffffff);
+  background: var(--yg-accent, #1a73e8);
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* Colores invertidos: el fondo del botón ya es el de acento. */
+.youtube-groups__mini-guide-group:hover .youtube-groups__mini-guide-count {
+  color: var(--yg-accent, #1a73e8);
+  background: var(--yg-accent-text, #ffffff);
+}

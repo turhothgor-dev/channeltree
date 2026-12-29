@@ -310,7 +310,57 @@ const YouTubeGroupsGuide = (() => {
     };
   }
 
+  /**
+   * Iniciales de un grupo sin icono en la guía colapsada (ADR 0056).
+   *
+   * @param {*} name Nombre del grupo.
+   * @returns {string} Sus dos primeras letras en mayúsculas; una si solo hay
+   *   una y "?" si no hay ninguna.
+   */
+  function getGroupInitials(name) {
+    const letters = Array.from(String(name ?? "").trim()).slice(0, 2);
+    return letters.join("").trim().toLocaleUpperCase() || "?";
+  }
+
+  /**
+   * Botones de grupo de la guía colapsada: los grupos de primer nivel.
+   *
+   * @param {Array<Object>} groups Grupos guardados.
+   * @param {*} selection Claves de la selección activa.
+   * @returns {Array<{id: string, name: string, initials: string,
+   *   selected: boolean, containsSelection: boolean}>} `selected`: la
+   *   selección es el grupo; `containsSelection`: es un subgrupo suyo, a
+   *   cualquier nivel, o un canal de él o de un subgrupo.
+   */
+  function getMiniGuideItems(groups, selection) {
+    const safeGroups = Array.isArray(groups) ? groups.filter(Boolean) : [];
+    const selected = new Set();
+    const containing = new Set();
+    for (const key of Array.isArray(selection) ? selection : []) {
+      const filter = YouTubeGroupsFilter.parseFilterKey(key);
+      const id = filter?.type === "channel" ? filter.containerId : filter?.id;
+      const path = id ? findGuidePath(safeGroups, id) : null;
+      if (!path) {
+        continue;
+      }
+      if (filter.type === "group" && path.length === 1) {
+        selected.add(path[0]);
+      } else {
+        containing.add(path[0]);
+      }
+    }
+    return safeGroups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      initials: getGroupInitials(group.name),
+      selected: selected.has(group.id),
+      containsSelection: containing.has(group.id),
+    }));
+  }
+
   return {
+    getGroupInitials,
+    getMiniGuideItems,
     getMarqueeMetrics,
     getMenuPosition,
     normalizeGuidePath,

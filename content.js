@@ -77,6 +77,7 @@
   ctx.dropdowns = YouTubeGroupsDropdowns.create(ctx);
   ctx.player = YouTubeGroupsPlayer.create(ctx);
   ctx.guide = YouTubeGroupsGuideSection.create(ctx);
+  ctx.miniGuide = YouTubeGroupsMiniGuide.create(ctx);
   ctx.panel = YouTubeGroupsPanel.create(ctx);
   ctx.refresh = YouTubeGroupsBackgroundRefreshUi.create(ctx);
 
@@ -176,6 +177,7 @@
     ctx.cards.refreshChannelColorIndex(groups);
 
     ctx.guide.renderGuideSection(groups);
+    ctx.miniGuide.render(groups);
   }
 
   /**
@@ -374,6 +376,7 @@
       }
     }
     ctx.guide.checkPlacement();
+    ctx.miniGuide.checkPlacement();
     ctx.avatars.noteMutations(mutations);
     ctx.subscriptions.noteMutations(mutations);
   });

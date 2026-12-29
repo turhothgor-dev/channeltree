@@ -18,7 +18,8 @@ const YouTubeGroupsNewVideosUi = (() => {
    * Crea el recolector.
    * @param {Object} ctx - Contexto compartido de `content.js`; usa
    *   `ctx.state` (`activeSelection`, `watchedVideos`, `newVideoCounts`) y
-   *   `ctx.guide.updateNewVideoBullets` si existe.
+   *   `ctx.guide.updateNewVideoBullets` y `ctx.miniGuide.updateNewVideoCounts`
+   *   si existen.
    * @returns {Readonly<Object>} API: `noteVideo`, `acknowledgeExit`,
    *   `restoreAcks`, `getUnsavedAcks`, `flushPending`, `setGroups`, `applyStoredValue`, `recount` y `start`.
    */
@@ -303,6 +304,7 @@ const YouTubeGroupsNewVideosUi = (() => {
 
       if (countsChanged) {
         ctx.guide?.updateNewVideoBullets?.();
+        ctx.miniGuide?.updateNewVideoCounts?.();
       }
       if (idsChanged) {
         ctx.cards?.applyNewVideoBadgesToAllCards?.();

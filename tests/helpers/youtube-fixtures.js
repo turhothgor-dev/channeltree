@@ -21,6 +21,15 @@ const GUIDE_HTML = `
     </div></ytd-guide-renderer>
   </tp-yt-app-drawer>`;
 
+/** Guía colapsada: la barra estrecha con los iconos de YouTube. */
+const MINI_GUIDE_HTML = `
+  <ytd-mini-guide-renderer>
+    <div id="items">
+      <ytd-mini-guide-entry-renderer><a href="/"></a></ytd-mini-guide-entry-renderer>
+      <ytd-mini-guide-entry-renderer><a href="/feed/subscriptions"></a></ytd-mini-guide-entry-renderer>
+    </div>
+  </ytd-mini-guide-renderer>`;
+
 /** ID de vídeo de los fragmentos (11 caracteres, como exige extractVideoId). */
 const VIDEO_ID = "abc123DEF45";
 
@@ -102,6 +111,7 @@ module.exports = {
   makeGroup,
   groupsStore,
   GUIDE_HTML,
+  MINI_GUIDE_HTML,
   SUBSCRIPTION_CARD_HTML,
   CHANNEL_RESULT_HTML,
   WATCH_PAGE_HTML,

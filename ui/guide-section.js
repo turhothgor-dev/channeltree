@@ -25,8 +25,9 @@ const YouTubeGroupsGuideSection = (() => {
   /**
    * Crea el componente de la guía.
    * @param {Object} ctx - Contexto compartido de `content.js`.
-   * @returns {Readonly<Object>} API: `renderGuideSection`, `noteMutations`,
-   *   `checkPlacement` y `start`.
+   * @returns {Readonly<Object>} API: `toggleSelectionItem` (también la usa
+   *   `ui/mini-guide.js`), `renderGuideSection`, `noteMutations`,
+   *   `checkPlacement`, `updateNewVideoBullets` y `start`.
    */
   function create(ctx) {
     const GUIDE_SECTIONS_SELECTOR = "ytd-guide-renderer #sections";
@@ -1075,6 +1076,7 @@ const YouTubeGroupsGuideSection = (() => {
     }
 
     return Object.freeze({
+      toggleSelectionItem,
       renderGuideSection,
       noteMutations,
       checkPlacement,

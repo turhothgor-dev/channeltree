@@ -26,11 +26,12 @@ const CSS_FILES = [
   "ui/icon-picker.css",
   "ui/toast.css",
   "ui/guide-section.css",
+  "ui/mini-guide.css",
   "ui/grid-layout.css",
   "ui/fullscreen.css",
 ];
 
-test("css lista los diez ficheros de ui/ en orden, existen y no hay content.css", () => {
+test("css lista los once ficheros de ui/ en orden, existen y no hay content.css", () => {
   const manifest = JSON.parse(
     fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"),
   );
@@ -158,6 +159,7 @@ test("los ui/*.js se cargan en el orden de sus dependencias", () => {
       "ui/cards.js",
       "ui/grid-layout.js",
       "ui/guide-section.js",
+      "ui/mini-guide.js",
       "ui/settings-section.js",
       "ui/shortcuts-section.js",
       "ui/panel.js",

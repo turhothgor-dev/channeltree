@@ -312,6 +312,57 @@ test("getMarqueeMetrics calcula distancia y duración (40 px/s, mínimo 2000 ms)
   assert.strictEqual(G.getMarqueeMetrics(110, 100).durationMs, 2000);
 });
 
+test("getGroupInitials da las dos primeras letras en mayúsculas", () => {
+  const { YouTubeGroupsGuide: G } = loadModules();
+  assert.strictEqual(G.getGroupInitials("cocina fácil"), "CO");
+  assert.strictEqual(G.getGroupInitials("  ñu"), "ÑU");
+  assert.strictEqual(G.getGroupInitials("x"), "X");
+  assert.strictEqual(G.getGroupInitials("a b"), "A");
+  assert.strictEqual(G.getGroupInitials("🎮juegos"), "🎮J");
+  for (const empty of ["", "  ", null, undefined]) {
+    assert.strictEqual(G.getGroupInitials(empty), "?");
+  }
+});
+
+test("getMiniGuideItems marca el grupo seleccionado o el que contiene la selección", () => {
+  const { YouTubeGroupsGuide: G } = loadModules();
+  const groups = [
+    {
+      id: "a",
+      name: "Alfa",
+      subgroups: [{ id: "a1", name: "A1", subgroups: [{ id: "a2" }] }],
+    },
+    { id: "b", name: "Beta", subgroups: [] },
+  ];
+  const marks = (selection) =>
+    plain(G.getMiniGuideItems(groups, selection)).map((item) => [
+      item.id,
+      item.selected,
+      item.containsSelection,
+    ]);
+  const none = [
+    ["a", false, false],
+    ["b", false, false],
+  ];
+  assert.deepStrictEqual(marks([]), none);
+  assert.deepStrictEqual(marks(["ungrouped"]), none);
+  assert.deepStrictEqual(marks(["group:borrado"]), none);
+  assert.deepStrictEqual(marks(["group:a"])[0], ["a", true, false]);
+  assert.deepStrictEqual(marks(["group:a2"])[0], ["a", false, true]);
+  const channel = "https://www.youtube.com/@canal";
+  assert.deepStrictEqual(marks([`channel:a1:${channel}`])[0], [
+    "a",
+    false,
+    true,
+  ]);
+  assert.deepStrictEqual(marks([`channel:b:${channel}`])[1], [
+    "b",
+    false,
+    true,
+  ]);
+  assert.deepStrictEqual(plain(G.getMiniGuideItems(null, null)), []);
+});
+
 test("getMenuPosition devuelve enteros", () => {
   const { YouTubeGroupsGuide: G } = loadModules();
   const anchor = { left: 10.4, top: 100.6, right: 40.3, bottom: 130.2 };
