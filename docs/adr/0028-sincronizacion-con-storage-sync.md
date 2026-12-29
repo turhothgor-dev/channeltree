@@ -4,6 +4,7 @@
 - Fecha: 2026-11-22
 - Modifica: [0006](0006-sincronizacion-pestanas-y-copia.md) (punto 2 y alternativa descartada `storage.sync`: entre
   dispositivos se añade una réplica automática opcional; la copia de seguridad manual se mantiene)
+- Modificado por: [0055](0055-videos-por-fila-propio-de-cada-equipo.md) (los vídeos por fila no se sincronizan)
 
 ## Contexto
 

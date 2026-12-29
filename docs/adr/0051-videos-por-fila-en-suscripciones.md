@@ -2,7 +2,8 @@
 
 - Estado: aceptada
 - Fecha: 2026-12-01
-- Modificado por: [0052](0052-selector-de-videos-por-fila-en-el-feed.md) (selector también en el feed)
+- Modificado por: [0052](0052-selector-de-videos-por-fila-en-el-feed.md) (selector también en el feed),
+  [0055](0055-videos-por-fila-propio-de-cada-equipo.md) (los vídeos por fila no se sincronizan)
 
 ## Contexto
 
