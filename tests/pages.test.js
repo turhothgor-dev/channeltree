@@ -42,10 +42,6 @@ test("getPageType trata /live/<id> como watch", () => {
   assert.strictEqual(P.getPageType("/live/abc/"), "watch");
   assert.strictEqual(P.getPageType("/live"), "other");
   assert.strictEqual(P.getPageType("/@canal/live"), "channel");
-  assert.strictEqual(
-    P.shouldPinGuide(P.getPageType("/live/abc"), 1400, false),
-    false,
-  );
 });
 
 test("getNavigationPathname devuelve la ruta de destino o null", () => {
@@ -166,27 +162,6 @@ test("shouldShowCardControls es true solo en inicio, suscripciones, búsqueda y 
   }
   for (const type of ["shorts", "channel", "channels", "other", undefined]) {
     assert.strictEqual(YouTubeGroupsPages.shouldShowCardControls(type), false);
-  }
-});
-
-test("shouldPinGuide fija la guía solo en suscripciones, con ancho suficiente y sin pantalla completa", () => {
-  const { YouTubeGroupsPages: P } = loadModules();
-
-  assert.strictEqual(P.PINNED_GUIDE_MIN_WIDTH, 792);
-  assert.strictEqual(P.shouldPinGuide("subscriptions", 792, false), true);
-  assert.strictEqual(P.shouldPinGuide("subscriptions", 1400, false), true);
-  assert.strictEqual(P.shouldPinGuide("subscriptions", 791, false), false);
-  assert.strictEqual(P.shouldPinGuide("subscriptions", 1400, true), false);
-  for (const type of [
-    "home",
-    "search",
-    "shorts",
-    "channel",
-    "channels",
-    "other",
-    "watch",
-  ]) {
-    assert.strictEqual(P.shouldPinGuide(type, 1400, false), false, type);
   }
 });
 

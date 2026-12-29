@@ -5,8 +5,6 @@ const YouTubeGroupsPages = (() => {
   const CHANNEL_PREFIX_RE = /^\/(?:@[^/]+|(?:channel|c|user)\/[^/]+)(?:\/.*)?$/;
   const SHORTS_RE = /^\/shorts\/[^/]+/;
   const LIVE_RE = /^\/live\/[^/]+/;
-  /** Ancho mínimo de ventana (px) con el que la guía se fuerza fija. */
-  const PINNED_GUIDE_MIN_WIDTH = 792;
   const CARD_CONTROL_PAGES = new Set([
     "home",
     "subscriptions",
@@ -106,23 +104,6 @@ const YouTubeGroupsPages = (() => {
   }
 
   /**
-   * Indica si la guía de YouTube se fuerza abierta y fija en esa página: solo
-   * en suscripciones, con ancho suficiente y sin pantalla completa (ADR 0012).
-   *
-   * @param {string} pageType Valor devuelto por getPageType.
-   * @param {number} width Ancho de la ventana (innerWidth).
-   * @param {boolean} isFullscreen Si hay un elemento a pantalla completa.
-   * @returns {boolean}
-   */
-  function shouldPinGuide(pageType, width, isFullscreen) {
-    return (
-      pageType === "subscriptions" &&
-      width >= PINNED_GUIDE_MIN_WIDTH &&
-      !isFullscreen
-    );
-  }
-
-  /**
    * Número de vídeos por fila que se fuerza en esa página: solo en
    * suscripciones y con 3, 5 u 8 (0 es «Automático»).
    *
@@ -194,14 +175,12 @@ const YouTubeGroupsPages = (() => {
   }
 
   return {
-    PINNED_GUIDE_MIN_WIDTH,
     getPageType,
     getNavigationPathname,
     shouldShowCardControls,
     shouldHideChannels,
     shouldNoteNewVideos,
     getChannelUrlFromPath,
-    shouldPinGuide,
     getVideosPerRow,
     shouldShowPlayerControls,
     shouldShowShortsControls,

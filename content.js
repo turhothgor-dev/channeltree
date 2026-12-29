@@ -349,8 +349,6 @@
     }
   }
 
-  ctx.guide.start();
-
   ctx.player.start();
 
   const observer = new MutationObserver((mutations) => {

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Javier López Diego
 
 /**
- * Sección "ChannelTree" de la guía lateral de YouTube y guía fija en
- * suscripciones. Se crea con `create(ctx)`; no toca el DOM hasta `start()`.
+ * Sección "ChannelTree" de la guía lateral de YouTube. Se crea con
+ * `create(ctx)`; no toca el DOM hasta `renderGuideSection`.
  */
 const YouTubeGroupsGuideSection = (() => {
   const { getGroups, getAvatars, getSubscriptions } = YouTubeGroupsStorage;
@@ -27,7 +27,7 @@ const YouTubeGroupsGuideSection = (() => {
    * @param {Object} ctx - Contexto compartido de `content.js`.
    * @returns {Readonly<Object>} API: `toggleSelectionItem` (también la usa
    *   `ui/mini-guide.js`), `renderGuideSection`, `noteMutations`,
-   *   `checkPlacement`, `updateNewVideoBullets` y `start`.
+   *   `checkPlacement` y `updateNewVideoBullets`.
    */
   function create(ctx) {
     const GUIDE_SECTIONS_SELECTOR = "ytd-guide-renderer #sections";
@@ -926,93 +926,12 @@ const YouTubeGroupsGuideSection = (() => {
       });
     }
 
-    const GUIDE_PINNED_CLASS = "youtube-groups--guide-pinned";
-    const GUIDE_BUTTON_SELECTOR = "ytd-masthead #guide-button";
-    let guidePinPath = null;
-    let guidePinScheduled = false;
-
     /**
-     * Pone o quita la clase que fuerza la guía de YouTube abierta y fija, solo
-     * en suscripciones (ADR 0010 y 0012). Es idempotente.
-     *
-     * @param {string} [pathname] Ruta con la que decidir (por defecto, la
-     *   actual; en yt-navigate-start, la de destino). La ruta que se recuerda
-     *   para el observer es siempre la actual.
-     */
-    function syncGuidePin(pathname = window.location.pathname) {
-      guidePinPath = window.location.pathname;
-      const pinned = YouTubeGroupsPages.shouldPinGuide(
-        YouTubeGroupsPages.getPageType(pathname),
-        window.innerWidth,
-        document.fullscreenElement !== null,
-      );
-      document.documentElement.classList.toggle(GUIDE_PINNED_CLASS, pinned);
-    }
-
-    /** Recalcula la guía fija como mucho una vez por frame. */
-    function scheduleGuidePinSync() {
-      if (guidePinScheduled) {
-        return;
-      }
-      guidePinScheduled = true;
-      requestAnimationFrame(() => {
-        guidePinScheduled = false;
-        syncGuidePin();
-      });
-    }
-
-    /**
-     * Registra los escuchadores de la guía fija y hace la primera
-     * sincronización. `content.js` lo llama en el punto donde antes estaban
-     * estas líneas.
-     */
-    function start() {
-      // Con la guía fija, ☰ no hace nada: se detiene el clic antes de que
-      // YouTube cambie su estado interno.
-      document.addEventListener(
-        "click",
-        (event) => {
-          if (
-            document.documentElement.classList.contains(GUIDE_PINNED_CLASS) &&
-            event.target instanceof Element &&
-            event.target.closest(GUIDE_BUTTON_SELECTOR)
-          ) {
-            event.stopPropagation();
-            event.preventDefault();
-          }
-        },
-        true,
-      );
-
-      document.addEventListener("yt-navigate-start", (event) => {
-        let destination = null;
-        try {
-          destination = YouTubeGroupsPages.getNavigationPathname(
-            event.detail?.url,
-            window.location.origin,
-          );
-        } catch {
-          // detail puede ser inaccesible desde el content script.
-        }
-        syncGuidePin(destination ?? window.location.pathname);
-      });
-      document.addEventListener("yt-navigate-finish", () => syncGuidePin());
-      window.addEventListener("popstate", () => syncGuidePin());
-      document.addEventListener("fullscreenchange", () => syncGuidePin());
-      window.addEventListener("resize", scheduleGuidePinSync);
-      syncGuidePin();
-    }
-
-    /**
-     * Parte del observer de mutaciones que atañe a la guía: resincroniza la
-     * guía fija si cambió la ruta e invalida el ancla en caché si cambia algo
-     * de la guía que no sea nuestra sección.
+     * Parte del observer de mutaciones que atañe a la guía: invalida el ancla
+     * en caché si cambia algo de la guía que no sea nuestra sección.
      * @param {MutationRecord[]} mutations - Mutaciones del observer.
      */
     function noteMutations(mutations) {
-      if (window.location.pathname !== guidePinPath) {
-        syncGuidePin();
-      }
       // Si cambia algo de la guía que no sea nuestra sección, el ancla en caché
       // puede haber dejado de valer (secciones nuevas o con enlaces tardíos).
       const guideSections = document.querySelector(GUIDE_SECTIONS_SELECTOR);
@@ -1081,7 +1000,6 @@ const YouTubeGroupsGuideSection = (() => {
       noteMutations,
       checkPlacement,
       updateNewVideoBullets,
-      start,
     });
   }
 

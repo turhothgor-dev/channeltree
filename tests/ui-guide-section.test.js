@@ -990,22 +990,7 @@ test("un nombre de un carácter muestra el error y no escribe", async () => {
   assert.strictEqual(dom.store.youtubeGroups.groups.length, 2);
 });
 
-/**
- * Carga una página con la guía y simula que no hay pantalla completa (jsdom
- * no tiene `document.fullscreenElement`: `undefined` cuenta como pantalla
- * completa); `fullscreenchange` recalcula la guía fija.
- * @param {string} url - URL de la página.
- * @returns {Promise<Object>} El resultado de loadDom, ya estabilizado.
- */
-async function loadPinned(url) {
-  const dom = loadDom({ url, html: GUIDE_HTML, store: guideStore() });
-  Object.defineProperty(dom.document, "fullscreenElement", { value: null });
-  dom.document.dispatchEvent(new dom.window.Event("fullscreenchange"));
-  await dom.flush();
-  return dom;
-}
-
-test("YouTubeGroupsGuideSection.create no toca el DOM ni fija la guía hasta start()", () => {
+test("YouTubeGroupsGuideSection.create no toca el DOM", () => {
   const scripts = manifestScripts().filter((file) => file !== "content.js");
   const dom = loadDom({
     url: "https://www.youtube.com/feed/subscriptions",
@@ -1013,7 +998,6 @@ test("YouTubeGroupsGuideSection.create no toca el DOM ni fija la guía hasta sta
     scripts,
   });
   const before = dom.document.body.innerHTML;
-  const pinnedClass = "youtube-groups--guide-pinned";
 
   const Guide = dom.global("YouTubeGroupsGuideSection");
   assert.strictEqual(typeof Guide.create, "function");
@@ -1025,20 +1009,9 @@ test("YouTubeGroupsGuideSection.create no toca el DOM ni fija la guía hasta sta
   });
 
   assert.strictEqual(dom.document.body.innerHTML, before);
-  assert.strictEqual(
-    dom.document.documentElement.classList.contains(pinnedClass),
-    false,
-  );
   assert.strictEqual(typeof guide.renderGuideSection, "function");
   assert.strictEqual(typeof guide.noteMutations, "function");
   assert.strictEqual(typeof guide.checkPlacement, "function");
-
-  Object.defineProperty(dom.document, "fullscreenElement", { value: null });
-  guide.start();
-  assert.strictEqual(
-    dom.document.documentElement.classList.contains(pinnedClass),
-    true,
-  );
 });
 
 test("la guía muestra el avatar guardado de un canal y repinta al cambiar youtubeAvatars", async () => {
@@ -1110,22 +1083,30 @@ test("el engranaje de la barra abre y cierra el menú y refleja aria-expanded", 
   assert.strictEqual(gear.getAttribute("aria-expanded"), "false");
 });
 
-test("en suscripciones la guía está fija en <html> y en inicio no", async () => {
-  const pinned = await loadPinned("https://www.youtube.com/feed/subscriptions");
+test("en suscripciones no se fija la guía y el clic en ☰ llega a YouTube", async () => {
+  const dom = loadDom({
+    url: "https://www.youtube.com/feed/subscriptions",
+    html: `<ytd-masthead><button id="guide-button"></button></ytd-masthead>${GUIDE_HTML}`,
+    store: guideStore(),
+  });
+  // Con `null` (sin pantalla completa) es como se fijaba antes
+  Object.defineProperty(dom.document, "fullscreenElement", { value: null });
+  dom.document.dispatchEvent(new dom.window.Event("yt-navigate-finish"));
+  await dom.flush();
   assert.strictEqual(
-    pinned.document.documentElement.classList.contains(
-      "youtube-groups--guide-pinned",
-    ),
-    true,
-  );
-
-  const home = await loadPinned("https://www.youtube.com/");
-  assert.strictEqual(
-    home.document.documentElement.classList.contains(
+    dom.document.documentElement.classList.contains(
       "youtube-groups--guide-pinned",
     ),
     false,
   );
+
+  let clicks = 0;
+  const button = dom.document.querySelector("#guide-button");
+  button.addEventListener("click", () => {
+    clicks += 1;
+  });
+  button.click();
+  assert.strictEqual(clicks, 1);
 });
 
 test("un cambio externo que borra el grupo del filtro deja la selección vacía", async () => {
