@@ -196,8 +196,9 @@
       );
     }
 
+    // El enlace propio de la guía (ADR 0056) no cuenta: llama a esta función
     const link = document.querySelector(
-      'ytd-guide-renderer a[href="/feed/subscriptions"], ytd-mini-guide-renderer a[href="/feed/subscriptions"]',
+      'ytd-guide-renderer a[href="/feed/subscriptions"]:not(.youtube-groups__guide-subscriptions), ytd-mini-guide-renderer a[href="/feed/subscriptions"]',
     );
     if (link) {
       link.click();

@@ -544,7 +544,8 @@ const YouTubeGroupsGuideSection = (() => {
 
     /**
      * Sección de la guía tras la que va la nuestra: la anterior a "Más de
-     * YouTube", o la primera si no se encuentra.
+     * YouTube", o la primera si no se encuentra. Con una sola sección, la
+     * nuestra va delante aunque falten enlaces por cargar (ADR 0056).
      * @param {Element} container - Contenedor `#sections` de la guía.
      * @returns {Element|null} Sección que debe quedar justo antes de la nuestra
      *   (`null` si la nuestra debe ir la primera).
@@ -553,6 +554,9 @@ const YouTubeGroupsGuideSection = (() => {
       const sections = Array.from(
         container.querySelectorAll(":scope > ytd-guide-section-renderer"),
       );
+      if (sections.length === 1) {
+        return null;
+      }
       const hrefs = sections.map((section) =>
         Array.from(section.querySelectorAll("a[href]")).map((a) =>
           a.getAttribute("href"),
@@ -566,6 +570,46 @@ const YouTubeGroupsGuideSection = (() => {
         return null;
       }
       return sections[0] || null;
+    }
+
+    const SUBSCRIPTIONS_LINK_CLASS = "youtube-groups__guide-subscriptions";
+
+    /**
+     * Crea el enlace "Suscripciones" de la raíz: quita el filtro y lleva a
+     * `/feed/subscriptions`. Los clics que abren otra pestaña o ventana se
+     * dejan al navegador.
+     * @returns {HTMLAnchorElement} Enlace.
+     */
+    function createSubscriptionsLink() {
+      const link = document.createElement("a");
+      link.className = SUBSCRIPTIONS_LINK_CLASS;
+      link.href = "/feed/subscriptions";
+      const text = document.createElement("span");
+      text.textContent = "Suscripciones";
+      link.append(
+        createUiIconSvg("subscriptions", GROUP_ICON_SIZES.guide),
+        text,
+      );
+      link.addEventListener("click", (event) => {
+        if (
+          event.button !== 0 ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          event.altKey
+        ) {
+          return;
+        }
+        event.preventDefault();
+        ctx.setActiveSelection([]);
+        if (
+          YouTubeGroupsPages.getPageType(window.location.pathname) !==
+          "subscriptions"
+        ) {
+          ctx.navigateToSubscriptions([]);
+        }
+      });
+      return link;
     }
 
     // Última ancla calculada (`{ container, anchor }`) o `null` si está invalidada.
@@ -688,7 +732,7 @@ const YouTubeGroupsGuideSection = (() => {
 
         const nav = document.createElement("div");
         nav.className = "youtube-groups__guide-nav";
-        nav.append(back, navTitle);
+        nav.append(back, navTitle, createSubscriptionsLink());
 
         const edit = document.createElement("button");
         edit.type = "button";
@@ -782,6 +826,11 @@ const YouTubeGroupsGuideSection = (() => {
         navRow.removeAttribute("title");
       }
       navText.textContent = navLabel;
+      // En la raíz, el rótulo es el enlace a suscripciones (ADR 0056)
+      navText.parentElement.hidden = !column.parent;
+      section.querySelector(`.${SUBSCRIPTIONS_LINK_CLASS}`).hidden = Boolean(
+        column.parent,
+      );
       create.title = guideCreateTarget.title;
       create.setAttribute("aria-label", guideCreateTarget.title);
 

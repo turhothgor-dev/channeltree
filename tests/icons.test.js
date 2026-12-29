@@ -95,6 +95,7 @@ test("getUiIconPath devuelve rutas de interfaz sin mezclarlas con ICON_SET", () 
     "delete",
     "swap",
     "ungrouped",
+    "subscriptions",
     "merge",
     "sort-az",
     "eye-off",

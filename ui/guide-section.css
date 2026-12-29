@@ -46,6 +46,46 @@
   font-weight: 600;
 }
 
+/* Enlace "Suscripciones" de la raíz (ADR 0056), con el aspecto de una fila. */
+.youtube-groups__guide-subscriptions {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  color: var(--yt-spec-text-primary, #0f0f0f);
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.youtube-groups__guide-subscriptions[hidden] {
+  display: none;
+}
+
+html[dark] .youtube-groups__guide-subscriptions {
+  color: var(--yt-spec-text-primary, #f1f1f1);
+}
+
+.youtube-groups__guide-subscriptions:hover,
+html[dark] .youtube-groups__guide-subscriptions:hover {
+  color: var(--yg-accent-text, #ffffff);
+  background: var(--yg-accent, #1a73e8);
+}
+
+.youtube-groups__guide-subscriptions:focus-visible {
+  outline: 2px solid var(--yt-spec-call-to-action, #065fd4);
+  outline-offset: -2px;
+}
+
+html[dark] .youtube-groups__guide-subscriptions:focus-visible {
+  outline-color: var(--yt-spec-call-to-action, #3ea6ff);
+}
+
 /* Hover con el color de acento (ADR 0040). */
 .youtube-groups__guide-form-icon:not(:disabled):hover,
 .youtube-groups__guide-form-save:not(:disabled):hover,

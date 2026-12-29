@@ -15,6 +15,16 @@ const {
 
 const GUIDE = "#youtube-groups-guide";
 
+/** Guía con una sola sección para todo, como la de YouTube desde 2026-12. */
+const SINGLE_SECTION_HTML = `
+  <ytd-guide-renderer><div id="sections">
+    <ytd-guide-section-renderer>
+      <a href="/">Inicio</a>
+      <a href="/feed/subscriptions">Suscripciones</a>
+      <a href="https://music.youtube.com/">YouTube Music</a>
+    </ytd-guide-section-renderer>
+  </div></ytd-guide-renderer>`;
+
 /**
  * Grupos de prueba: A (con un canal y el subgrupo A1) y B.
  * @returns {Object} Valor para la opción `store` de loadDom.
@@ -822,6 +832,97 @@ test("la fila de navegación dice Suscripciones, el grupo abierto y vuelve", asy
   await dom.flush();
   assert.strictEqual(title().textContent, "Suscripciones");
   assert.strictEqual(back.hidden, true);
+});
+
+const SUBSCRIPTIONS = `${GUIDE} .youtube-groups__guide-subscriptions`;
+
+/**
+ * Pulsa el enlace "Suscripciones" y cuenta los clics que recibe el enlace de
+ * YouTube, sin dejar que jsdom navegue.
+ * @param {Object} dom - Resultado de loadDom.
+ * @param {Object} [init] - Opciones del evento (ctrlKey...).
+ * @returns {Promise<{prevented: boolean, youtubeClicks: number}>}
+ */
+async function clickSubscriptions(dom, init = {}) {
+  let youtubeClicks = 0;
+  dom.document
+    .querySelector('ytd-guide-section-renderer a[href="/feed/subscriptions"]')
+    .addEventListener("click", (event) => {
+      event.preventDefault();
+      youtubeClicks += 1;
+    });
+  const event = new dom.window.MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  let prevented = null;
+  dom.window.addEventListener("click", (seen) => {
+    if (seen === event) {
+      prevented = seen.defaultPrevented;
+      seen.preventDefault();
+    }
+  });
+  dom.document.querySelector(SUBSCRIPTIONS).dispatchEvent(event);
+  await dom.flush();
+  return { prevented, youtubeClicks };
+}
+
+test("en la raíz, Suscripciones es un enlace con icono; dentro de un grupo no está", async () => {
+  const dom = await loadWithGuide();
+  const link = dom.document.querySelector(SUBSCRIPTIONS);
+  const title = dom.document.querySelector(".youtube-groups__guide-nav-title");
+  assert.strictEqual(link.getAttribute("href"), "/feed/subscriptions");
+  assert.strictEqual(link.textContent, "Suscripciones");
+  assert.ok(link.querySelector("svg"), "icono");
+  assert.strictEqual(link.hidden, false);
+  assert.strictEqual(title.hidden, true);
+
+  dom.document.querySelector(".youtube-groups__guide-enter").click();
+  await dom.flush();
+  assert.strictEqual(link.hidden, true);
+  assert.strictEqual(title.hidden, false);
+});
+
+test("Suscripciones quita el filtro y no navega si ya se está en suscripciones", async () => {
+  const dom = await loadWithGuide();
+  const main = () => dom.document.querySelector(`${GUIDE} [data-group-id]`);
+  main().click();
+  await dom.flush();
+  assert.strictEqual(main().getAttribute("aria-pressed"), "true");
+
+  const result = await clickSubscriptions(dom);
+  assert.deepStrictEqual(result, { prevented: true, youtubeClicks: 0 });
+  assert.strictEqual(main().getAttribute("aria-pressed"), "false");
+});
+
+test("Suscripciones en inicio pulsa una vez el enlace de YouTube, no el propio", async () => {
+  // Como en la guía de una sola sección: el enlace propio va antes
+  const dom = await loadWithGuide({
+    url: "https://www.youtube.com/",
+    html: SINGLE_SECTION_HTML,
+  });
+  const result = await clickSubscriptions(dom);
+  assert.deepStrictEqual(result, { prevented: true, youtubeClicks: 1 });
+});
+
+test("Suscripciones con Ctrl deja actuar al navegador", async () => {
+  const dom = await loadWithGuide({ url: "https://www.youtube.com/" });
+  const result = await clickSubscriptions(dom, { ctrlKey: true });
+  assert.deepStrictEqual(result, { prevented: false, youtubeClicks: 0 });
+});
+
+test("con una sola sección en la guía, ChannelTree va la primera", async () => {
+  for (const html of [
+    SINGLE_SECTION_HTML,
+    // Los enlaces de "Más de YouTube" aún no han cargado
+    SINGLE_SECTION_HTML.replace(/<a href="https:[^]*?<\/a>/, ""),
+  ]) {
+    const dom = await loadWithGuide({ html });
+    const sections = dom.document.querySelector("#sections");
+    assert.strictEqual(sections.children.length, 2);
+    assert.strictEqual(sections.firstElementChild.id, GUIDE.slice(1));
+  }
 });
 
 test("Limpiar selección está en la barra, deshabilitado sin selección", async () => {
