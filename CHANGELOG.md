@@ -12,8 +12,18 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Añadido
 
 - **Grupos en el panel colapsado de YouTube**: un icono por grupo, o sus dos primeras letras si no tiene, con los vídeos
-  nuevos y un botón para quitar el filtro.
+  nuevos, "Sin grupo" si hay canales sin grupo, y los botones de quitar el filtro y de opciones.
 - "Suscripciones", en el panel completo, abre la página de suscripciones sin filtro.
+
+### Cambiado
+
+- En Suscripciones, el panel de YouTube ya no se fuerza abierto: se queda como lo tengas, y el botón ☰ funciona.
+- En el panel completo nuevo de YouTube, ChannelTree va debajo de sus opciones.
+- Los paneles usan los bordes redondos y el color de YouTube al pasar el ratón, en lugar del color de acento.
+
+### Corregido
+
+- En Suscripciones, ChannelTree salía cortada o dejaba un hueco vacío si el panel de YouTube estaba colapsado.
 
 ## [1.1.1] - 2026-12-29
 
