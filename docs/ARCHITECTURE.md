@@ -1,16 +1,23 @@
-# Arquitectura de youtubeChannelOrganizer
+# Arquitectura de channeltree
 
-Vista general del sistema. Actualízala cuando un cambio modifique la estructura.
+Descripción técnica del sistema y de cómo se relacionan sus partes. Solo cambia cuando un ADR de `docs/adr/` lo
+justifica: el plan que la toca cita ese ADR y dice qué cambia. Qué hace el sistema, para quién y qué se va a construir
+está en `docs/ROADMAP.md`.
 
-## Contexto
+## Plataformas y sistemas externos
 
-Extensión de Firefox (Manifest V3, JavaScript sin compilar) que permite organizar canales de YouTube en grupos y
-subgrupos y filtrar los vídeos por grupo. Solo toca `www.youtube.com` (content scripts), su página de opciones
-(editor de grupos, ADR 0014), un script de fondo, `browser.storage.local` y, solo si la persona la activa,
-`browser.storage.sync` (réplica de grupos, ajustes y canales ocultos, ADR 0028). Sus únicas peticiones de red son las de
-la actualización en segundo plano (ADR 0042): solo a `www.youtube.com` y solo desde el script de contenido de una
-pestaña de YouTube, sin permisos nuevos. Nombre: «ChannelTree: YouTube Subscriptions & Groups»; «ChannelTree» en la
-interfaz (ADR 0050). Los identificadores internos conservan el prefijo `youtube-groups`/`YouTubeGroups`.
+Extensión de Firefox para escritorio (Manifest V3) en JavaScript clásico, sin compilar y sin dependencias de
+ejecución. Node solo se usa en desarrollo (`web-ext`, Prettier y tests).
+
+| Sistema | Uso |
+| --- | --- |
+| `www.youtube.com` | Los scripts de contenido leen y modifican su DOM. La actualización en segundo plano (ADR 0042) le hace las únicas peticiones de red de la extensión, desde una pestaña de YouTube con la sesión de la persona y sin permisos nuevos; se puede desactivar |
+| `browser.storage.local` | Persistencia de todos los datos de la extensión |
+| `browser.storage.sync` | Réplica de grupos, ajustes y canales ocultos entre dispositivos, solo si la persona la activa (ADR 0028) |
+| addons.mozilla.org (AMO) | Firma, distribución y actualizaciones en el canal listed (ADR 0048); la publicación la hace una persona, según `docs/RELEASE.md` |
+
+No hay servidor propio ni de terceros. El nombre es «ChannelTree: YouTube Subscriptions & Groups»; en la interfaz,
+«ChannelTree» (ADR 0050). Los identificadores internos conservan el prefijo `youtube-groups`/`YouTubeGroups`.
 
 ## Componentes
 
@@ -20,7 +27,7 @@ Los scripts de contenido son scripts clásicos (sin módulos ES) que se cargan e
 
 | Componente | Tecnología | Responsabilidad |
 | --- | --- | --- |
-| `manifest.json` | WebExtensions MV3 | Permiso `storage`, content scripts en `*://www.youtube.com/*`, `options_ui` (página de opciones en pestaña), `background` (`background.js` con `modules/storage.js`, `groups.js`, `settings.js`, `hidden-channels.js`, `backup.js` y `sync.js` en `scripts`, ADR 0028) y `commands` (atajos `open-editor`, `Alt+Shift+G`, y `clear-selection`, `Alt+Shift+X`; ADR 0026) |
+| `manifest.json` | WebExtensions MV3 | Permiso `storage`, content scripts en `*://www.youtube.com/*`, `options_ui` (página de opciones en pestaña), `background` (`background.js` con `modules/storage.js`, `undo.js`, `fxemoji-data.js`, `icons.js`, `groups.js`, `avatars.js`, `hidden-channels.js`, `watched.js`, `settings.js`, `playlists.js`, `backup.js` y `sync.js` en `scripts`, ADR 0028) y `commands` (atajos `open-editor`, `Alt+Shift+G`, y `clear-selection`, `Alt+Shift+X`; ADR 0026) |
 | `background.js` | JS clásico, script de fondo | Crea el replicador de `modules/sync.js`, escucha `storage.onChanged` (áreas `local` y `sync`) y atiende `youtube-groups:sync` (`status`, `enable`, `disable`; ADR 0028), `youtube-groups:get-shortcuts` (comandos con su atajo y si se puede abrir la configuración) y `youtube-groups:open-shortcut-settings` (ADR 0033). Escucha `youtube-groups:open-editor` y abre la página de opciones con `runtime.openOptionsPage()` (ADR 0014); con `commands.onCommand`, `open-editor` hace lo mismo y `clear-selection` envía `youtube-groups:clear-selection` a la pestaña activa con `tabs.sendMessage` (sin permiso `tabs`; sin receptor fuera de YouTube se ignora; ADR 0026). Al arrancar borra la clave `youtubeDebug` del antiguo modo de prueba (6-27), sin error si falla |
 | `options/` | HTML + JS clásico + CSS | Editor de grupos (`options.html`, `options.js`, `options.css`): árbol con renombrar, icono y color, crear, mover, arrastrar, fusionar, ordenar A-Z y eliminar con "Deshacer", con acciones de fila solo icono; reutiliza `modules/` y `ui/icons-dom.js`, `ui/icon-picker.js` (ADR 0014). `options/unclassified.js` (`YouTubeGroupsUnclassified.create(container, { showNotice, undoGroups, pageSizeControl })`) pinta la bandeja "Canales sin grupo" con selección, "Añadir a…" (ADR 0018) y sugerencias de grupo por palabras clave (ADR 0024); el panel "Canales" del editor edita las palabras clave del grupo seleccionado; `options/hidden-channels.js` (`YouTubeGroupsHiddenList.create(container, { showNotice, pageSizeControl })`) pinta la sección "Canales ocultos (N)" con "Dejar de ocultar" y "Deshacer" (ADR 0021); `options/inactive-channels.js` (`YouTubeGroupsInactiveList.create(container, { showNotice, undoGroups, pageSizeControl })`) pinta la sección "Canales inactivos (N)" con umbral, búsqueda, selección y "Quitar de los grupos" con "Deshacer" (ADR 0023). La página se titula "ChannelTree · Opciones", tiene tres pestañas ARIA (Grupos, Canales —las tres listas seguidas con un solo selector de tamaño `#options-page-size`— y Datos —copia, sincronización y limpieza—; la activa se refleja en el hash con el `id` de su panel) y el aviso fijo abajo, en `document.body` (ADR 0025, 0031, 0032, 0037, 0039); `options/tabs.js` (`YouTubeGroupsOptionsTabs`: `resolveTarget`, `resolveInitialTab`, `getKeyTarget` y `create`) gestiona pestañas, teclado, hash e historial, y los hashes de las siete pestañas antiguas son alias que abren la pestaña nueva y desplazan hasta la sección; en "Grupos" el panel de canales del grupo va bajo el árbol, en una columna y de 20 en 20, y las filas del árbol alternan fondo (`stripeRows`); `options.html` carga además `modules/watched.js`, `settings.js`, `playlists.js`, `new-videos.js` (entre `subscriptions.js` y `hidden-channels.js`, para validar la copia, ADR 0030) y `backup.js`. `options/backup-section.js` (`YouTubeGroupsBackupSection.create(container)`) exporta e importa la copia; `options/sync-section.js` (`YouTubeGroupsSyncSection`) pinta la sección "Sincronización" (casilla, estado, elección traer/enviar/cancelar y avisos) y habla con `background.js` por mensajes (ADR 0028); `options/cleanup-section.js` (`YouTubeGroupsCleanupSection.create(container, { showNotice, undoGroups })` → `{ setGroups }`) analiza y limpia los grupos; `options/view-prefs.js` (`YouTubeGroupsViewPrefs`) lee y guarda en `localStorage` el tamaño de página y la pestaña activa (ADR 0029, 0037); las tres listas de canales muestran bajo la URL la descripción del canal (`.options__channel-description`, truncada a 240 con `title` completo, ADR 0034); y `options/pager.js` (`YouTubeGroupsPager`) aporta `resolvePage`, `describePage`, el marco de cada lista, sin plegado (`createListFrame`, con la opción `controls` para el selector de tamaño, que no se repinta), los controles de página, la conservación del foco y `createListPaging` (estado de paginación por lista: página, foco pendiente y Anterior/Siguiente), usados por las tres listas de canales (ADR 0031) y por el panel "Canales" del editor (10 por página fijo). |
 | `modules/group-editor.js` | JS clásico (`YouTubeGroupsEditor`), sin DOM | Lógica pura del editor: `findGroupLocation`, `moveGroup`, `getSiblingMove`, `getMoveTargets`, `getDropPosition`, `summarizeSubtree`, `removeGroupWithSnapshot`, `restoreGroup`, `removeChannels`, `restoreChannels`, `removeChannelsEverywhere` (quita canales de todos los grupos y subgrupos; delega en `YouTubeGroups`), `transferChannels` (copiar o mover canales), `addChannels` (añadir canales nuevos a un grupo, sin duplicar por `getChannelKey`), `addChannelsToGroups` (una asignación canal-grupo por elemento, con `added`, `skipped` y `missing`), `compareNames` (`Intl.Collator` "es", sin mayúsculas ni acentos y con números naturales), `sortSubgroups`, `sortChannels`, `getMergeTargets`, `mergeGroups`, `revertGroups` (deshacer por instantánea del árbol), `normalizeSearchText`, `searchGroups` y sus versiones con escritura (`moveGroupAndSave`, `deleteGroupAndSnapshot`, `restoreGroupAndSave`, `removeChannelsAndSave`, `removeChannelsEverywhereAndSave`, `restoreChannelsAndSave`, `transferChannelsAndSave`, `addChannelsAndSave`, `addChannelsToGroupsAndSave` (con `undo`), `mergeGroupsAndSave`, `sortSubgroupsAndSave`, `sortChannelsAndSave`, `revertGroupsAndSave`, en `withLock`). `revertGroups` y `revertGroupsAndSave` delegan en `YouTubeGroupsUndo` (ADR 0022). Se carga tras `groups.js`; no entra en los content scripts |
@@ -356,7 +363,7 @@ Los scripts de contenido son scripts clásicos (sin módulos ES) que se cargan e
 
 ## Decisiones
 
-Las decisiones relevantes están en `docs/adr/`. El filtro activo y el paso a suscripciones:
+Las decisiones tomadas durante el desarrollo están en `docs/adr/`. El filtro activo y el paso a suscripciones:
 [ADR 0007](adr/0007-filtro-activo-y-paso-a-suscripciones.md). La columna lateral propia (sustituida):
 [ADR 0008](adr/0008-columna-propia-que-desplaza-el-contenido.md). La sección en la guía de YouTube, fija
 (modificado por el 0012 para fijarla solo en suscripciones): [ADR 0010](adr/0010-seccion-en-la-guia-de-youtube-fija.md) y
@@ -410,3 +417,9 @@ altura limitada a la ventana (modifica 0017, 0032 y 0033): [ADR 0045](adr/0045-m
 [ADR 0050](adr/0050-nombre-channeltree.md). Los vídeos por fila en suscripciones con las variables de la cuadrícula
 de YouTube (amplía 0003 y 0010): [ADR 0051](adr/0051-videos-por-fila-en-suscripciones.md). El selector de vídeos por fila también en el feed (modifica
 0051): [ADR 0052](adr/0052-selector-de-videos-por-fila-en-el-feed.md).
+La descripción de cada canal en las suscripciones: [ADR 0034](adr/0034-descripcion-de-canal-en-suscripciones.md). La
+cabecera de la guía en tres filas: [ADR 0044](adr/0044-cabecera-de-la-guia-en-tres-filas.md). La publicación en AMO:
+[ADR 0048](adr/0048-publicacion-en-amo.md); la autodistribución desde GitHub, rechazada:
+[ADR 0054](adr/0054-autodistribucion-con-actualizaciones-desde-github.md). El soporte de Chrome, propuesto y sin
+implementar: [ADR 0049](adr/0049-soporte-de-chrome-con-base-comun.md). La columna de botones anclada a la tarjeta:
+[ADR 0053](adr/0053-columna-de-botones-anclada-a-la-tarjeta.md).
