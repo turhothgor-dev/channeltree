@@ -62,6 +62,7 @@
         "ui/guide-section.css",
         "ui/mini-guide.css",
         "ui/grid-layout.css",
+        "ui/empty-group.css",
         "ui/fullscreen.css"
       ],
       "js": [
@@ -101,6 +102,7 @@
         "ui/watched.js",
         "ui/cards.js",
         "ui/grid-layout.js",
+        "ui/empty-group.js",
         "ui/guide-section.js",
         "ui/mini-guide.js",
         "ui/settings-section.js",

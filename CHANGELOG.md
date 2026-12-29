@@ -23,6 +23,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- Al elegir un grupo sin canales, YouTube cargaba vídeos sin parar. Ahora sale un aviso con un botón para editar los
+  grupos.
 - Los botones de ChannelTree dejaban de responder al actualizar la extensión con YouTube abierto, hasta recargar la página.
 - En Suscripciones, ChannelTree salía cortada o dejaba un hueco vacío si el panel de YouTube estaba colapsado.
 

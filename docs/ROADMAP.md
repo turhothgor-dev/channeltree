@@ -40,6 +40,8 @@ cada uno está en su ADR.
 - **Panel de YouTube en Suscripciones**: dejar el panel como lo tenga YouTube, con ChannelTree debajo de sus opciones y con
   su mismo aspecto, y completar el panel colapsado con «Sin grupo» y las opciones. **Implementado** (2026-12-29). Planes:
   `2026-12-29-panel-en-suscripciones`
+- **Grupo sin canales**: avisar, en lugar de dejar a YouTube cargando vídeos sin parar, cuando el grupo elegido no tiene
+  canales. **Implementado** (2026-12-29). Planes: `2026-12-29-grupo-sin-canales`
 - **Terminar la adopción del estándar**: decidir si los ficheros del kit se versionan, corregir lo que `AGENTS.md` cita y
   ya no es cierto y archivar los planes cerrados. Informe en el plan `2026-12-29-adoptar-estandar`.
 

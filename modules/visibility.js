@@ -61,5 +61,26 @@ const YouTubeGroupsVisibility = (() => {
     return !hasVideoId;
   }
 
-  return { getCardVisibility, matchesGroupFilter };
+  /**
+   * Indica si la selección no puede mostrar ningún vídeo: es un grupo sin
+   * canales, ya leído, y lo que queda fuera del filtro se oculta.
+   *
+   * @param {{hasFilter: boolean, channelUrls: (Set<string>|null), exclude?: boolean}} state - Estado.
+   * @param {{outsideMode: string}} settings - Ajustes normalizados.
+   * @returns {boolean}
+   */
+  function isEmptyGroupFilter(
+    { hasFilter, channelUrls, exclude = false },
+    settings,
+  ) {
+    return (
+      hasFilter &&
+      channelUrls !== null &&
+      channelUrls.size === 0 &&
+      !exclude &&
+      settings.outsideMode === "hide"
+    );
+  }
+
+  return { getCardVisibility, matchesGroupFilter, isEmptyGroupFilter };
 })();

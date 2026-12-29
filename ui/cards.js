@@ -60,6 +60,8 @@ const YouTubeGroupsCards = (() => {
       for (const card of document.querySelectorAll(VIDEO_CARD_SELECTOR)) {
         applyCardVisibility(card);
       }
+      // `?.`: los tests de tarjetas no crean el aviso de grupo sin canales
+      ctx.emptyGroup?.sync();
     }
 
     /**

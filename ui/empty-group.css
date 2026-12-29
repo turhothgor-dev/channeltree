@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Javier López Diego */
+
+/* Grupo sin canales en suscripciones: sin indicador de carga, YouTube deja de
+   pedir vídeos. El atributo lo pone ui/empty-group.js. */
+html[data-youtube-groups-empty-group]
+  ytd-browse[page-subtype="subscriptions"]
+  ytd-continuation-item-renderer {
+  display: none !important;
+}
+
+.youtube-groups__empty-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 24px;
+}
+
+.youtube-groups__empty-group-text {
+  margin: 0;
+  color: var(--yt-spec-text-primary, #0f0f0f);
+  font-size: 16px;
+}
+
+html[dark] .youtube-groups__empty-group-text {
+  color: var(--yt-spec-text-primary, #f1f1f1);
+}

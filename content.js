@@ -89,6 +89,7 @@
   ctx.newVideos = YouTubeGroupsNewVideosUi.create(ctx);
   ctx.activity = YouTubeGroupsChannelActivityUi.create(ctx);
   ctx.cards = YouTubeGroupsCards.create(ctx);
+  ctx.emptyGroup = YouTubeGroupsEmptyGroup.create(ctx);
   ctx.grid = YouTubeGroupsGridLayout.create(ctx);
   ctx.watched = YouTubeGroupsWatchedUi.create(ctx);
   ctx.toast = YouTubeGroupsToast.create(ctx);
@@ -373,6 +374,7 @@
     ctx.guide.noteMutations(mutations);
     ctx.player.noteMutations();
     ctx.grid.noteMutations();
+    ctx.emptyGroup.sync();
     for (const mutation of mutations) {
       if (mutation.target instanceof Element) {
         ctx.cards.scheduleContainingCard(mutation.target);

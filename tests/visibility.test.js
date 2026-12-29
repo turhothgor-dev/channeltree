@@ -16,6 +16,29 @@ function expected(matchesFilter, isWatched, watchedMode, outsideMode) {
   return "visible";
 }
 
+test("isEmptyGroupFilter solo es cierto con un grupo leído, sin canales y ocultando", () => {
+  const { YouTubeGroupsVisibility: V } = loadModules();
+  const empty = { hasFilter: true, channelUrls: new Set() };
+  const hide = { outsideMode: "hide" };
+
+  assert.strictEqual(V.isEmptyGroupFilter(empty, hide), true);
+  assert.strictEqual(
+    V.isEmptyGroupFilter(empty, { outsideMode: "dim" }),
+    false,
+  );
+  for (const change of [
+    { hasFilter: false },
+    { channelUrls: null },
+    { channelUrls: new Set(["https://www.youtube.com/@a"]) },
+    { exclude: true },
+  ]) {
+    assert.strictEqual(
+      V.isEmptyGroupFilter({ ...empty, ...change }, hide),
+      false,
+    );
+  }
+});
+
 test("getCardVisibility oculta un canal oculto aunque todo lo demás lo muestre", () => {
   const { YouTubeGroupsVisibility } = loadModules();
 
