@@ -11,6 +11,8 @@ const YouTubeGroupsSync = (() => {
   const VERSION = 1;
   const META_KEY = "ygSync:meta";
   const CHUNK_PREFIX = "ygSync:";
+  /** Partes de los vistos y los vídeos nuevos (`modules/activity-sync.js`, ADR 0058). */
+  const ACTIVITY_PREFIX = "ygActivity:";
   const ITEM_BUDGET_BYTES = 8000;
   const TOTAL_BUDGET_BYTES = 97280;
   const DEBOUNCE_MS = 5000;
@@ -397,6 +399,26 @@ const YouTubeGroupsSync = (() => {
   }
 
   /**
+   * Quita las partes de vistos y vídeos nuevos si la réplica de los grupos no
+   * cabe con ellas. Se rehacen después, más pequeñas (ADR 0058).
+   *
+   * @param {Object} area - storage.sync.
+   * @param {number} bytes - Tamaño de la réplica de los grupos.
+   */
+  async function makeRoom(area, bytes) {
+    const parts = Object.entries(await area.get(null)).filter(([key]) =>
+      key.startsWith(ACTIVITY_PREFIX),
+    );
+    const used = parts.reduce(
+      (sum, [key, value]) => sum + measureItem(key, value),
+      0,
+    );
+    if (used > 0 && bytes + used > TOTAL_BUDGET_BYTES) {
+      await area.remove(parts.map(([key]) => key));
+    }
+  }
+
+  /**
    * Escribe la réplica local en storage.sync.
    *
    * @param {{ force?: boolean, now?: Function }} [options]
@@ -422,6 +444,7 @@ const YouTubeGroupsSync = (() => {
       return markTooBig(bytes);
     }
     try {
+      await makeRoom(area, bytes);
       await area.set(items);
       const chunks = items[META_KEY].chunks;
       const stale = Object.keys(await area.get(null)).filter((key) => {
@@ -562,20 +585,30 @@ const YouTubeGroupsSync = (() => {
     return [keys.groups, keys.settings, keys.hiddenChannels];
   };
 
+  /** Los grupos también: de ellos depende qué vídeos cuentan como nuevos. */
+  const ACTIVITY_DATA_KEYS = () => {
+    const keys = YouTubeGroupsStorage.KEYS;
+    return [keys.groups, keys.watched, keys.newVideos];
+  };
+
   /**
    * Crea el replicador del fondo: envío con debounce, recepción, conciliación
    * y mensajes de la página de opciones. Todas sus operaciones van en una cola
    * propia para que envío e importación no se intercalen.
    *
-   * @param {{ setTimer?: Function, clearTimer?: Function, now?: Function }} [options]
+   * @param {{ setTimer?: Function, clearTimer?: Function, now?: Function,
+   *   activity?: { run: Function, reset: Function } | null }} [options] -
+   *   `activity` sincroniza vistos y vídeos nuevos (ADR 0058).
    * @returns {{ onStorageChanged: Function, reconcile: Function, handleMessage: Function }}
    */
   function createReplicator({
     setTimer = setTimeout,
     clearTimer = clearTimeout,
     now = Date.now,
+    activity = null,
   } = {}) {
     let timer = null;
+    let activityTimer = null;
 
     const locked = (fn) =>
       YouTubeGroupsStorage.withLock("youtubeSync:engine", fn);
@@ -599,6 +632,34 @@ const YouTubeGroupsSync = (() => {
         }).catch((error) => {
           console.error("Error al sincronizar:", error);
         });
+      }, DEBOUNCE_MS);
+    };
+
+    /**
+     * Fusiona vistos y vídeos nuevos si la sincronización está activa. Un fallo
+     * no afecta a la de los grupos: se reintenta con el siguiente cambio.
+     */
+    async function runActivity() {
+      if (!activity || !getArea()) {
+        return;
+      }
+      try {
+        const state = await YouTubeGroupsStorage.getSyncState();
+        if (state.enabled) {
+          await activity.run({ now });
+        }
+      } catch (error) {
+        console.error("Error al sincronizar vistos y vídeos nuevos:", error);
+      }
+    }
+
+    const armActivityTimer = () => {
+      if (activityTimer !== null) {
+        clearTimer(activityTimer);
+      }
+      activityTimer = setTimer(() => {
+        activityTimer = null;
+        locked(runActivity);
       }, DEBOUNCE_MS);
     };
 
@@ -683,14 +744,29 @@ const YouTubeGroupsSync = (() => {
         return Promise.resolve();
       }
       let task = null;
+      const keys = Object.keys(changes);
       if (areaName === "local") {
+        const activityKeys = ACTIVITY_DATA_KEYS();
+        if (activity && keys.some((key) => activityKeys.includes(key))) {
+          armActivityTimer();
+        }
         const watched = LOCAL_DATA_KEYS();
-        if (Object.keys(changes).some((key) => watched.includes(key))) {
+        if (keys.some((key) => watched.includes(key))) {
           task = handleLocalChange;
         }
       } else if (areaName === "sync") {
-        if (Object.keys(changes).some((key) => key.startsWith(CHUNK_PREFIX))) {
-          task = handleRemoteChange;
+        const hasGroups = keys.some((key) => key.startsWith(CHUNK_PREFIX));
+        const hasActivity = keys.some((key) => key.startsWith(ACTIVITY_PREFIX));
+        if (hasGroups || hasActivity) {
+          // Los grupos primero: de ellos depende qué vídeos cuentan como nuevos.
+          task = async () => {
+            if (hasGroups) {
+              await handleRemoteChange();
+            }
+            if (hasActivity) {
+              await runActivity();
+            }
+          };
         }
       }
       if (!task) {
@@ -703,36 +779,41 @@ const YouTubeGroupsSync = (() => {
 
     function reconcile() {
       return locked(async () => {
-        const area = getArea();
-        let state = await YouTubeGroupsStorage.getSyncState();
-        if (!area || !state.enabled) {
-          return;
-        }
-        state = await migrateLastHash(state);
-        const replica = await readRemote(area);
-        if (replica.status === "empty" || replica.status === "invalid") {
-          const { data } = await buildLocalPayload();
-          if (!(state.lastHash === null && isEmptyTree(data))) {
-            await push({ force: true, now });
-          }
-          return;
-        }
-        if (replica.status !== "ok") {
-          return;
-        }
-        state = await markPendingIfChanged(state);
-        const action = decideIncoming({ replica, state });
-        if (action === "push") {
-          await push({ now });
-        } else if (action === "pull") {
-          await autoPull();
-        } else {
-          const { hash } = await buildLocalPayload();
-          if (hash !== state.lastHash) {
-            await push({ now });
-          }
-        }
+        await reconcileGroups();
+        await runActivity();
       });
+    }
+
+    async function reconcileGroups() {
+      const area = getArea();
+      let state = await YouTubeGroupsStorage.getSyncState();
+      if (!area || !state.enabled) {
+        return;
+      }
+      state = await migrateLastHash(state);
+      const replica = await readRemote(area);
+      if (replica.status === "empty" || replica.status === "invalid") {
+        const { data } = await buildLocalPayload();
+        if (!(state.lastHash === null && isEmptyTree(data))) {
+          await push({ force: true, now });
+        }
+        return;
+      }
+      if (replica.status !== "ok") {
+        return;
+      }
+      state = await markPendingIfChanged(state);
+      const action = decideIncoming({ replica, state });
+      if (action === "push") {
+        await push({ now });
+      } else if (action === "pull") {
+        await autoPull();
+      } else {
+        const { hash } = await buildLocalPayload();
+        if (hash !== state.lastHash) {
+          await push({ now });
+        }
+      }
     }
 
     function toEnableResponse(outcome) {
@@ -822,12 +903,18 @@ const YouTubeGroupsSync = (() => {
         case "status":
           return locked(() => inspect());
         case "enable":
-          return locked(() => enableFromMessage(message.direction)).catch(
-            (error) => ({
-              result: "error",
-              message: error && error.message ? error.message : String(error),
-            }),
-          );
+          return locked(async () => {
+            const response = await enableFromMessage(message.direction);
+            if (response.result === "enabled" && activity) {
+              // Al activar se suman los vistos de los dos lados (ADR 0058).
+              await activity.reset();
+              await runActivity();
+            }
+            return response;
+          }).catch((error) => ({
+            result: "error",
+            message: error && error.message ? error.message : String(error),
+          }));
         case "disable":
           return locked(async () => {
             cancelTimer();
@@ -854,6 +941,7 @@ const YouTubeGroupsSync = (() => {
     VERSION,
     META_KEY,
     CHUNK_PREFIX,
+    ACTIVITY_PREFIX,
     ITEM_BUDGET_BYTES,
     TOTAL_BUDGET_BYTES,
     DEBOUNCE_MS,

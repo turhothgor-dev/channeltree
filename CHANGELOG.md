@@ -7,6 +7,14 @@ Todos los cambios relevantes de ChannelTree se anotan en este fichero.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Añadido
+
+- **Vídeos vistos y número de nuevos entre equipos**: con la sincronización activada, marcar o desmarcar un vídeo como
+  visto llega a tus otros equipos, y cada grupo muestra el mismo número de vídeos nuevos en todos. Se sincronizan los más
+  recientes que caben en el espacio que da Firefox.
+
 ## [1.2.0] - 2026-12-29
 
 ### Añadido

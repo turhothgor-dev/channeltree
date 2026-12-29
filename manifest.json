@@ -29,12 +29,14 @@
       "modules/icons.js",
       "modules/groups.js",
       "modules/avatars.js",
+      "modules/new-videos.js",
       "modules/hidden-channels.js",
       "modules/watched.js",
       "modules/settings.js",
       "modules/playlists.js",
       "modules/backup.js",
       "modules/sync.js",
+      "modules/activity-sync.js",
       "background.js"
     ]
   },

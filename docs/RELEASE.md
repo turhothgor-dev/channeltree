@@ -60,7 +60,7 @@ Este plan no lo genera; lo prepara la persona (o un plan aparte):
 Texto listo para pegar en "Notes to reviewer":
 
 - **Permisos**: `storage` (grupos, ajustes y listas en `storage.local`; `storage.sync` solo si se activa la
-  sincronización). El acceso a `www.youtube.com` es solo por `content_scripts` (`*://www.youtube.com/*`), sin
+  sincronización: grupos, ajustes, canales ocultos, vídeos vistos y vídeos nuevos por grupo). El acceso a `www.youtube.com` es solo por `content_scripts` (`*://www.youtube.com/*`), sin
   `host_permissions` ni `tabs`. `commands` define dos atajos de teclado.
 - **Red**: las únicas peticiones de datos salen del script de contenido a `www.youtube.com` (actualización en segundo
   plano, ADR 0042, desactivable en Ajustes). Las imágenes de los canales se cargan con `<img>` de `yt3.ggpht.com` y

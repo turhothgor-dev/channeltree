@@ -43,7 +43,7 @@ cada uno está en su ADR.
 - **Grupo sin canales**: avisar, en lugar de dejar a YouTube cargando vídeos sin parar, cuando el grupo elegido no tiene
   canales. **Implementado** (2026-12-29). Planes: `2026-12-29-grupo-sin-canales`
 - **Vistos y contador de nuevos entre equipos**: sincronizar los vídeos vistos y el número de vídeos nuevos de cada grupo,
-  con la sincronización que ya existe. Planes: `2026-12-29-sincronizar-vistos-y-nuevos`
+  con la sincronización que ya existe. **Implementado** (2026-12-29). Planes: `2026-12-29-sincronizar-vistos-y-nuevos`
 - **Terminar la adopción del estándar**: decidir si los ficheros del kit se versionan, corregir lo que `AGENTS.md` cita y
   ya no es cierto y archivar los planes cerrados. Informe en el plan `2026-12-29-adoptar-estandar`.
 

@@ -34,6 +34,7 @@ const MODULES = [
   "playlists.js",
   "backup.js",
   "sync.js",
+  "activity-sync.js",
 ];
 
 /**
@@ -147,6 +148,10 @@ function loadModules(
     YouTubeGroupsPlaylists: vm.runInContext("YouTubeGroupsPlaylists", context),
     YouTubeGroupsBackup: vm.runInContext("YouTubeGroupsBackup", context),
     YouTubeGroupsSync: vm.runInContext("YouTubeGroupsSync", context),
+    YouTubeGroupsActivitySync: vm.runInContext(
+      "YouTubeGroupsActivitySync",
+      context,
+    ),
   };
 }
 

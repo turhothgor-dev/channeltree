@@ -92,7 +92,9 @@ async function removeLegacyDebugKey() {
 
 removeLegacyDebugKey();
 
-const replicator = YouTubeGroupsSync.createReplicator();
+const replicator = YouTubeGroupsSync.createReplicator({
+  activity: YouTubeGroupsActivitySync,
+});
 
 // El fondo de MV3 es una página de eventos: el escuchador va en el nivel superior.
 browser.storage.onChanged.addListener(replicator.onStorageChanged);

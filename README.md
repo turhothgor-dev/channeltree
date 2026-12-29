@@ -8,6 +8,9 @@ La extensión guarda todo en tu navegador (`browser.storage.local`; `browser.sto
 sincronización) y no tiene servidores propios ni envía tus datos al desarrollador. Solo se conecta a YouTube y a los
 servidores de Google que alojan las imágenes de los canales.
 
+Si activas la sincronización, tus grupos, ajustes, canales ocultos, vídeos vistos más recientes y los vídeos nuevos de
+cada grupo se copian entre tus equipos con la sincronización de Firefox, que gestiona Mozilla.
+
 Con "Actualizar en segundo plano" activado (Ajustes del menú de la guía; está activado por defecto), una pestaña de
 YouTube visible con sesión iniciada hace peticiones a `www.youtube.com`, y solo a `www.youtube.com`, como las haría la
 propia página con tu sesión:

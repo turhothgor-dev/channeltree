@@ -233,6 +233,7 @@ test("KEYS tiene las catorce claves con sus nombres reales", () => {
     pendingUnsubscribes: "youtubePendingUnsubscribes",
     recentUnsubscribes: "youtubeRecentUnsubscribes",
     sync: "youtubeSync",
+    activitySync: "youtubeActivitySync",
     backgroundRefresh: "youtubeBackgroundRefresh",
   });
   assert.ok(Object.isFrozen(YouTubeGroupsStorage.KEYS));

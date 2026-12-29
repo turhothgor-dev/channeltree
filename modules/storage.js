@@ -16,6 +16,7 @@ const YouTubeGroupsStorage = (() => {
     pendingUnsubscribes: "youtubePendingUnsubscribes",
     recentUnsubscribes: "youtubeRecentUnsubscribes",
     sync: "youtubeSync",
+    activitySync: "youtubeActivitySync",
     backgroundRefresh: "youtubeBackgroundRefresh",
   });
   const STORAGE_KEY = KEYS.groups;
@@ -33,6 +34,7 @@ const YouTubeGroupsStorage = (() => {
   const RECENT_UNSUBSCRIBES_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
   const SYNC_KEY = KEYS.sync;
   const SYNC_STATUSES = ["off", "ok", "too-big", "error"];
+  const ACTIVITY_SYNC_KEY = KEYS.activitySync;
   const BACKGROUND_REFRESH_KEY = KEYS.backgroundRefresh;
   const REFRESH_RESULTS = ["ok", "no-session", "account-mismatch", "error"];
   const REFRESH_ERRORS = ["network", "http", "unrecognized", "unsupported"];
@@ -627,6 +629,29 @@ const YouTubeGroupsStorage = (() => {
   }
 
   /**
+   * Lee los vistos que este equipo sincronizó por última vez (ADR 0058).
+   * @returns {Promise<string>} Texto de `YouTubeGroupsActivitySync.encodeWatched`, o "".
+   */
+  async function getActivityBase() {
+    const stored = await browser.storage.local.get(ACTIVITY_SYNC_KEY);
+    const data = stored[ACTIVITY_SYNC_KEY];
+
+    return isPlainObject(data) && typeof data.base === "string"
+      ? data.base
+      : "";
+  }
+
+  /**
+   * Guarda los últimos vistos sincronizados con el formato versión 1 (ADR 0058).
+   * @param {string} base Texto de `YouTubeGroupsActivitySync.encodeWatched`.
+   */
+  async function saveActivityBase(base) {
+    await browser.storage.local.set({
+      [ACTIVITY_SYNC_KEY]: { version: 1, base },
+    });
+  }
+
+  /**
    * Lee el estado de la actualización en segundo plano (ADR 0042). Sin datos válidos devuelve el de
    * por defecto y no escribe.
    * @returns {Promise<Object>} Estado completo (ver readBackgroundRefreshValue).
@@ -692,6 +717,8 @@ const YouTubeGroupsStorage = (() => {
     saveChannelActivity,
     getSyncState,
     saveSyncState,
+    getActivityBase,
+    saveActivityBase,
     getBackgroundRefresh,
     saveBackgroundRefresh,
   };

@@ -42,7 +42,8 @@ Una réplica común, aparte de la de los grupos, que cada equipo lee, fusiona co
 4. **Vídeos nuevos**: solo viajan los que aún cuentan como nuevos para algún grupo. Si dos equipos tienen el mismo, vale
    el que se observó antes.
 5. **Límite**: lo que dejan libre los grupos dentro de los 95 KiB, a partes iguales y con 8 000 bytes como mucho por
-   parte: unos 1 600 vistos y 500 vídeos nuevos. Se quedan los más recientes. Lo que no cabe no se borra de ningún equipo.
+   parte: unos 1 600 vistos, 500 vídeos nuevos y 150 grupos visitados. Se quedan los más recientes; en los vídeos nuevos,
+   los que ya están no se quitan para meter otros. Lo que no cabe no se borra de ningún equipo.
 6. **Los grupos tienen prioridad**: si al enviarlos no caben junto a estas partes, se quitan las partes y se rehacen
    después más pequeñas. Un fallo aquí no desactiva la sincronización de los grupos.
 7. **Sin bucles**: un equipo solo escribe una parte si aporta algo que no está en ella, o si pasa del límite.
@@ -53,11 +54,14 @@ Una réplica común, aparte de la de los grupos, que cada equipo lee, fusiona co
 
 - Se gana: los vistos y el número de cada grupo coinciden entre equipos, sin permisos, red propia ni dependencias.
 - Se pierde: con muchos canales queda menos sitio para los vistos. Desmarcar un vídeo antiguo que ya no cabe no llega al
-  otro equipo.
+  otro equipo, y si después hay más sitio puede volver a salir visto. Por encima de los límites, los números pueden diferir.
+- Restaurar una copia de seguridad cambia los vistos en todos los equipos: los que no están en ella se desmarcan.
 - Los ids de los vídeos vistos pasan por la cuenta de Firefox de la persona; se dice en Opciones, en el `README.md` y en la
   política de privacidad.
 - A vigilar: Firefox sincroniza cada varios minutos, así que la coincidencia no es inmediata. Un equipo en la 1.2.0 no hace
   sitio a los grupos: si crecen de golpe casi hasta el límite, puede desactivarse con el aviso de falta de espacio hasta
   actualizarlo.
 - A vigilar: el fondo y las pestañas no comparten cerrojo (ADR 0005). Si los dos escriben los vistos a la vez, se puede
-  perder uno de los cambios.
+  perder uno de los cambios. Por eso lo recibido no se da por sincronizado hasta encontrarlo en local en la siguiente
+  fusión: si una pestaña lo pisa, se vuelve a recibir. A cambio, desmarcar un vídeo en los segundos siguientes a recibirlo
+  puede no tener efecto.

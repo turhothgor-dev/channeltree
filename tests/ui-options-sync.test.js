@@ -78,12 +78,15 @@ test("desactivada: casilla sin marcar, estado y ocupación", async () => {
   assert.deepStrictEqual(sent(dom), [{ type: TYPE, action: "status" }]);
 });
 
-test("la sección dice que los vídeos por fila no se sincronizan", async () => {
+test("la sección dice qué se sincroniza y que los vídeos por fila no", async () => {
   const dom = await load(() => statusResponse());
+  const text = dom.document.querySelector(
+    "#sincronizacion .options__channels-summary",
+  ).textContent;
 
+  assert.match(text, /los vídeos vistos más recientes y los vídeos nuevos/);
   assert.match(
-    dom.document.querySelector("#sincronizacion .options__channels-summary")
-      .textContent,
+    text,
     /los vídeos por fila \(que dependen de la pantalla de cada equipo\) no se sincronizan\./,
   );
 });
