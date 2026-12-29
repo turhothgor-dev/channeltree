@@ -6,6 +6,24 @@
 
   console.log("[ChannelTree] content.js cargado");
 
+  /**
+   * Quita lo que pintó una copia anterior de la extensión (al recargarla o
+   * actualizarla con la página abierta): sus botones ya no responden. Los
+   * elementos de YouTube con una clase nuestra se conservan: son elementos
+   * personalizados y su etiqueta lleva guion.
+   */
+  function removeLeftovers() {
+    for (const element of document.querySelectorAll(
+      '[class^="youtube-groups__"], [class*=" youtube-groups__"], [id^=youtube-groups-]:not(style)',
+    )) {
+      if (!element.localName.includes("-")) {
+        element.remove();
+      }
+    }
+  }
+
+  removeLeftovers();
+
   const { getGroups, saveGroups, getAvatars, getSubscriptions } =
     YouTubeGroupsStorage;
 

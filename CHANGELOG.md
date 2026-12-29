@@ -23,6 +23,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- Los botones de ChannelTree dejaban de responder al actualizar la extensión con YouTube abierto, hasta recargar la página.
 - En Suscripciones, ChannelTree salía cortada o dejaba un hueco vacío si el panel de YouTube estaba colapsado.
 
 ## [1.1.1] - 2026-12-29
