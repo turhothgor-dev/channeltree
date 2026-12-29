@@ -62,8 +62,9 @@ Texto listo para pegar en "Notes to reviewer":
 - **Permisos**: `storage` (grupos, ajustes y listas en `storage.local`; `storage.sync` solo si se activa la
   sincronización). El acceso a `www.youtube.com` es solo por `content_scripts` (`*://www.youtube.com/*`), sin
   `host_permissions` ni `tabs`. `commands` define dos atajos de teclado.
-- **Red**: las únicas peticiones salen del script de contenido a `www.youtube.com` (actualización en segundo plano,
-  ADR 0042, desactivable en Ajustes). No hay servidor propio ni de terceros.
+- **Red**: las únicas peticiones de datos salen del script de contenido a `www.youtube.com` (actualización en segundo
+  plano, ADR 0042, desactivable en Ajustes). Las imágenes de los canales se cargan con `<img>` de `yt3.ggpht.com` y
+  `yt3.googleusercontent.com` (Google), sin `Referer`. No hay servidor propio.
 - **Cookies de sesión**: `modules/yt-data.js` lee de `document.cookie` las tres cookies `SAPISID`,
   `__Secure-1PAPISID` y `__Secure-3PAPISID` solo para calcular las cabeceras `SAPISIDHASH`, `SAPISID1PHASH` y
   `SAPISID3PHASH` que la propia web de YouTube usa en sus peticiones internas, y únicamente en peticiones a

@@ -5,7 +5,8 @@ Extensión de Firefox para organizar tus suscripciones de YouTube en grupos y su
 ## Privacidad
 
 La extensión guarda todo en tu navegador (`browser.storage.local`; `browser.storage.sync` solo si activas la
-sincronización) y no tiene servidores propios ni envía nada a terceros.
+sincronización) y no tiene servidores propios ni envía tus datos al desarrollador. Solo se conecta a YouTube y a los
+servidores de Google que alojan las imágenes de los canales.
 
 Con "Actualizar en segundo plano" activado (Ajustes del menú de la guía; está activado por defecto), una pestaña de
 YouTube visible con sesión iniciada hace peticiones a `www.youtube.com`, y solo a `www.youtube.com`, como las haría la
@@ -19,9 +20,12 @@ propia página con tu sesión:
   agrupados y la fecha del último vídeo de cada canal, más el estado de la última actualización y una huella (hash) de
   tu cuenta para detectar si cambias de cuenta. La cookie de sesión y el identificador de tu cuenta no se guardan ni se
   escriben en la consola.
-- **Nada sale de youtube.com**: la extensión no pide permisos nuevos.
-- **Cómo desactivarlo**: desmarca "Actualizar en segundo plano" en Ajustes; sin él, la extensión no hace ninguna
-  petición y solo aprende de lo que ves en YouTube.
+- **Permisos**: la actualización no pide permisos nuevos.
+- **Cómo desactivarlo**: desmarca "Actualizar en segundo plano" en Ajustes; sin él, la extensión no consulta YouTube por
+  su cuenta y solo aprende de lo que ves en YouTube.
+
+Las imágenes de los canales se cargan de `yt3.ggpht.com` y `yt3.googleusercontent.com`, también con la actualización
+desactivada. Esos servidores de Google reciben tu dirección IP, como al visitar YouTube.
 
 ## Desarrollo
 
