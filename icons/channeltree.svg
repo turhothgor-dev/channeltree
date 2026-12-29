@@ -1,10 +1,32 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <rect width="96" height="96" rx="20" fill="#17181c"/>
-  <path d="M48 50v28M18 78V68a6 6 0 0 1 6-6h48a6 6 0 0 1 6 6v10" fill="none" stroke="#fff" stroke-width="6"/>
-  <circle cx="48" cy="32" r="25" fill="#fff"/>
-  <path d="M41 20v24L61 32z" fill="#d92d20" stroke="#d92d20" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="18" cy="78" r="10" fill="#2ebd6b"/>
-  <circle cx="48" cy="78" r="10" fill="#2ebd6b"/>
-  <circle cx="78" cy="78" r="10" fill="#2ebd6b"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="Logo de ChannelTree">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="0" y="0" width="96" height="96" rx="22" />
+    </clipPath>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e2028" />
+      <stop offset="100%" stop-color="#121318" />
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    
+    <rect width="96" height="96" fill="url(#bg-grad)" />
+    <rect x="1" y="1" width="94" height="94" rx="21" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2" />
+
+    
+    <path d="M48 49 V58 M48 58 H26 Q22 58 22 62 V72 M48 58 H70 Q74 58 74 62 V72 M22 74 H48" fill="none" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+
+    
+    <circle cx="48" cy="30" r="20" fill="#ffffff" />
+    <path d="M42.5 21.5 v17 L57.5 30 Z" fill="#e11d48" stroke="#e11d48" stroke-width="2.5" stroke-linejoin="round" />
+
+    
+    <circle cx="22" cy="74" r="7.5" fill="#22c55e" stroke="#17181c" stroke-width="2" />
+    
+    <circle cx="48" cy="74" r="6" fill="#34d399" stroke="#17181c" stroke-width="2" />
+    
+    <circle cx="74" cy="74" r="7.5" fill="#22c55e" stroke="#17181c" stroke-width="2" />
+  </g>
 </svg>
