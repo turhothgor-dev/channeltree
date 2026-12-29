@@ -23,6 +23,27 @@ const YouTubeGroupsGuideSection = (() => {
   const { openIconPicker } = YouTubeGroupsIconPicker;
 
   /**
+   * Crea el engranaje que abre y cierra el menú de opciones. También lo usa
+   * `ui/mini-guide.js`.
+   * @param {Object} ctx - Contexto compartido; usa `ctx.panel.toggleMenu`.
+   * @param {string} className - Clase propia del botón.
+   * @returns {HTMLButtonElement} Botón.
+   */
+  function createMenuButton(ctx, className) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `${className} youtube-groups__icon-button`;
+    button.title = "Opciones: listas, filtros y ajustes";
+    button.setAttribute("aria-label", "Opciones");
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-controls", "youtube-groups-menu");
+    button.setAttribute("aria-expanded", "false");
+    button.append(createUiIconSvg("settings", 20));
+    button.addEventListener("click", () => ctx.panel.toggleMenu(button));
+    return button;
+  }
+
+  /**
    * Crea el componente de la guía.
    * @param {Object} ctx - Contexto compartido de `content.js`.
    * @returns {Readonly<Object>} API: `toggleSelectionItem` (también la usa
@@ -662,8 +683,8 @@ const YouTubeGroupsGuideSection = (() => {
     }
 
     /**
-     * Pinta la sección "ChannelTree" en la guía de YouTube, antes de "Más de
-     * YouTube". Si la guía no existe, no hace nada; si la sección ya existe, la
+     * Pinta la sección "ChannelTree" en la guía de YouTube, donde indica
+     * `findGuideAnchor`. Si la guía no existe, no hace nada; si la sección ya existe, la
      * reutiliza y solo la mueve si no está en su sitio.
      * @param {Array<Object>} groups - Árbol de grupos.
      * @param {string} [direction] - "forward" o "back" para animar el cambio de columna.
@@ -774,19 +795,10 @@ const YouTubeGroupsGuideSection = (() => {
         clear.append(createUiIconSvg("recycle", 20));
         clear.addEventListener("click", () => ctx.setActiveSelection([]));
 
-        const menuButton = document.createElement("button");
-        menuButton.type = "button";
-        menuButton.className =
-          "youtube-groups__guide-menu-button youtube-groups__icon-button";
-        menuButton.title = "Opciones: listas, filtros y ajustes";
-        menuButton.setAttribute("aria-label", "Opciones");
-        menuButton.setAttribute("aria-haspopup", "dialog");
-        menuButton.setAttribute("aria-controls", "youtube-groups-menu");
-        menuButton.setAttribute("aria-expanded", "false");
-        menuButton.append(createUiIconSvg("settings", 20));
-        menuButton.addEventListener("click", () => {
-          ctx.panel.toggleMenu(menuButton);
-        });
+        const menuButton = createMenuButton(
+          ctx,
+          "youtube-groups__guide-menu-button",
+        );
 
         const toolbar = document.createElement("div");
         toolbar.className = "youtube-groups__guide-toolbar";
@@ -1003,5 +1015,5 @@ const YouTubeGroupsGuideSection = (() => {
     });
   }
 
-  return Object.freeze({ create });
+  return Object.freeze({ create, createMenuButton });
 })();

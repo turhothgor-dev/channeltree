@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Javier López Diego
 
 /**
- * Barra de grupos en la guía colapsada de YouTube (ADR 0056): quitar filtros y
- * un botón por grupo de primer nivel. Se crea con `create(ctx)`; no toca el DOM
- * hasta `render`.
+ * Barra de grupos en la guía colapsada de YouTube (ADR 0056 y 0057): quitar
+ * filtros, un botón por grupo de primer nivel, "Sin grupo" y el engranaje de
+ * opciones. Se crea con `create(ctx)`; no toca el DOM hasta `render`.
  */
 const YouTubeGroupsMiniGuide = (() => {
   const { getGroups } = YouTubeGroupsStorage;
@@ -22,14 +22,13 @@ const YouTubeGroupsMiniGuide = (() => {
   /**
    * Crea el componente de la guía colapsada.
    * @param {Object} ctx - Contexto compartido de `content.js`; usa `ctx.state`,
-   *   `ctx.setActiveSelection` y `ctx.guide.toggleSelectionItem`.
+   *   `ctx.setActiveSelection`, `ctx.guide.toggleSelectionItem` y
+   *   `ctx.panel.toggleMenu`.
    * @returns {Readonly<Object>} API: `render`, `checkPlacement` y
    *   `updateNewVideoCounts`.
    */
   function create(ctx) {
     let checkScheduled = false;
-    /** Si la última pintada no tenía grupos: no hay barra que reponer. */
-    let isEmpty = false;
     /** Lo pintado en los botones; si no cambia, se reutilizan. */
     let renderedSignature = null;
     let resizeObserver = null;
@@ -87,7 +86,7 @@ const YouTubeGroupsMiniGuide = (() => {
     }
 
     /**
-     * Crea la barra, con el botón de quitar filtros y la lista vacía.
+     * Crea la barra: quitar filtros, la lista vacía y el engranaje.
      * @returns {HTMLElement} Barra.
      */
     function createSection() {
@@ -108,8 +107,32 @@ const YouTubeGroupsMiniGuide = (() => {
 
       const list = document.createElement("div");
       list.className = "youtube-groups__mini-guide-list";
-      section.append(clear, list);
+      section.append(
+        clear,
+        list,
+        YouTubeGroupsGuideSection.createMenuButton(
+          ctx,
+          "youtube-groups__mini-guide-menu-button",
+        ),
+      );
       return section;
+    }
+
+    /**
+     * Crea el botón "Sin grupo".
+     * @returns {HTMLButtonElement} Botón.
+     */
+    function createUngroupedButton() {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className =
+        "youtube-groups__mini-guide-group youtube-groups__mini-guide-ungrouped";
+      button.setAttribute("aria-label", "Sin grupo");
+      button.append(createUiIconSvg("ungrouped", GROUP_ICON_SIZES.guide));
+      button.addEventListener("click", () =>
+        ctx.guide.toggleSelectionItem(YouTubeGroupsFilter.UNGROUPED_FILTER),
+      );
+      return button;
     }
 
     /**
@@ -155,19 +178,25 @@ const YouTubeGroupsMiniGuide = (() => {
 
     /**
      * Pinta la barra tras los iconos de YouTube. Sin guía colapsada no hace
-     * nada; sin grupos, la quita.
+     * nada. "Sin grupo" solo sale si hay suscripciones sin grupo o si es la
+     * selección activa.
      * @param {Array<Object>} groups - Árbol de grupos.
      */
     function render(groups) {
       const youtubeItems = getYouTubeItems();
-      const selection = ctx.state.activeSelection;
-      const items = YouTubeGroupsGuide.getMiniGuideItems(groups, selection);
-      isEmpty = items.length === 0;
-      let section = getSection();
-      if (!youtubeItems || isEmpty) {
-        section?.remove();
+      if (!youtubeItems) {
         return;
       }
+      const selection = ctx.state.activeSelection;
+      const items = YouTubeGroupsGuide.getMiniGuideItems(groups, selection);
+      const ungroupedCount =
+        YouTubeGroupsSubscriptions.getUnclassifiedSubscriptions(
+          ctx.state.subscriptions,
+          groups,
+        ).length;
+      const ungroupedSelected = selection.includes("ungrouped");
+      const showUngrouped = ungroupedCount > 0 || ungroupedSelected;
+      let section = getSection();
       if (!section) {
         section = createSection();
         renderedSignature = null;
@@ -176,18 +205,20 @@ const YouTubeGroupsMiniGuide = (() => {
         youtubeItems.after(section);
       }
 
-      const signature = JSON.stringify(
-        items.map((item) => [
+      const signature = JSON.stringify([
+        showUngrouped,
+        ...items.map((item) => [
           item.id,
           item.name,
           YouTubeGroups.getGroupAppearance(groups, item.id),
         ]),
-      );
+      ]);
       const list = section.querySelector(".youtube-groups__mini-guide-list");
       if (signature !== renderedSignature) {
         renderedSignature = signature;
         list.replaceChildren(
           ...items.map((item) => createGroupButton(groups, item)),
+          ...(showUngrouped ? [createUngroupedButton()] : []),
         );
       }
       items.forEach((item, index) => {
@@ -198,6 +229,15 @@ const YouTubeGroupsMiniGuide = (() => {
           item.selected || item.containsSelection,
         );
       });
+      if (showUngrouped) {
+        const button = list.lastElementChild;
+        button.title = `Sin grupo (${ungroupedCount})`;
+        button.setAttribute("aria-pressed", String(ungroupedSelected));
+        button.classList.toggle(
+          "youtube-groups__mini-guide-group--active",
+          ungroupedSelected,
+        );
+      }
       section.querySelector(".youtube-groups__mini-guide-clear").disabled =
         selection.length === 0;
 
@@ -246,7 +286,6 @@ const YouTubeGroupsMiniGuide = (() => {
       const items = getYouTubeItems();
       if (
         checkScheduled ||
-        isEmpty ||
         !items ||
         items.nextElementSibling?.id === SECTION_ID
       ) {

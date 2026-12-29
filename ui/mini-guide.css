@@ -15,7 +15,7 @@
   padding-top: 8px;
 }
 
-/* Desplazable sin barra visible; el botón de quitar filtros queda fijo. */
+/* Desplazable sin barra visible; quitar filtros y opciones quedan fijos. */
 .youtube-groups__mini-guide-list {
   display: flex;
   flex: 0 1 auto;
@@ -45,6 +45,10 @@
   font: inherit;
 }
 
+.youtube-groups__mini-guide-ungrouped {
+  color: var(--yg-guide-text);
+}
+
 .youtube-groups__mini-guide-group--active {
   background: var(--yt-spec-badge-chip-background, #f2f2f2);
 }
@@ -58,6 +62,11 @@ html[dark] .youtube-groups__mini-guide-group--active {
     .youtube-groups__mini-guide-group--active
   ):hover {
   background: var(--yg-guide-hover);
+}
+
+/* El activo ya tiene fondo: velo doble, para que se note el cambio. */
+.youtube-groups__mini-guide-group.youtube-groups__mini-guide-group--active:hover {
+  background: var(--yg-guide-hover-strong);
 }
 
 .youtube-groups__mini-guide-group:focus-visible {

@@ -68,23 +68,73 @@ test("la barra va tras los iconos de YouTube, aunque no exista la guía completa
     [...bar.querySelectorAll("button")].map((b) =>
       b.getAttribute("aria-label"),
     ),
-    ["Limpiar selección", "Cocina", "Música"],
+    ["Limpiar selección", "Cocina", "Música", "Opciones"],
   );
 });
 
-test("sin guía colapsada o sin grupos no hay barra", async () => {
+test("sin guía colapsada no hay barra; sin grupos quedan quitar filtros y opciones", async () => {
   const full = await loadMini({ html: GUIDE_HTML });
   assert.strictEqual(full.document.querySelector(MINI), null);
 
   const dom = await loadMini({ store: groupsStore([]) });
-  assert.strictEqual(dom.document.querySelector(MINI), null);
+  const labels = () =>
+    [...dom.document.querySelectorAll(`${MINI} button`)].map((b) =>
+      b.getAttribute("aria-label"),
+    );
+  assert.deepStrictEqual(labels(), ["Limpiar selección", "Opciones"]);
 
   await dom.browser.storage.local.set(groupsStore(miniGroups()));
   await dom.flush();
   assert.ok(button(dom, "A"));
   await dom.browser.storage.local.set(groupsStore([]));
   await dom.flush();
-  assert.strictEqual(dom.document.querySelector(MINI), null);
+  assert.deepStrictEqual(labels(), ["Limpiar selección", "Opciones"]);
+});
+
+test("Sin grupo sale bajo los grupos solo si hay suscripciones sin grupo, y filtra", async () => {
+  const other = "https://www.youtube.com/@otro";
+  const subscription = (url) => ({ name: url, url, firstSeen: 1 });
+  const stored = (...urls) => ({
+    youtubeSubscriptions: {
+      version: 1,
+      channels: Object.fromEntries(urls.map((url) => [url, subscription(url)])),
+    },
+  });
+  const dom = await loadMini({
+    store: { ...groupsStore(miniGroups()), ...stored(CHANNEL_URL, other) },
+  });
+  const ungrouped = () =>
+    dom.document.querySelector(`${MINI} .youtube-groups__mini-guide-ungrouped`);
+  assert.strictEqual(ungrouped().previousElementSibling, button(dom, "B"));
+  assert.strictEqual(ungrouped().title, "Sin grupo (1)");
+
+  ungrouped().click();
+  await dom.flush();
+  assert.strictEqual(ungrouped().getAttribute("aria-pressed"), "true");
+  assert.ok(isActive(ungrouped()));
+  assert.ok(!isActive(button(dom, "A")));
+
+  // Seleccionado sigue a la vista, para poder quitarlo
+  await dom.browser.storage.local.set(stored(CHANNEL_URL));
+  await dom.flush();
+  assert.strictEqual(ungrouped().title, "Sin grupo (0)");
+  ungrouped().click();
+  await dom.flush();
+  assert.strictEqual(ungrouped(), null);
+  assert.ok(button(dom, "B"));
+});
+
+test("el engranaje de la barra abre y cierra el menú de opciones", async () => {
+  const dom = await loadMini();
+  const gear = dom.document.querySelector(MINI).lastElementChild;
+  assert.strictEqual(gear.getAttribute("aria-label"), "Opciones");
+  gear.click();
+  const menu = dom.document.querySelector("#youtube-groups-menu");
+  assert.strictEqual(menu.hidden, false);
+  assert.strictEqual(gear.getAttribute("aria-expanded"), "true");
+  gear.click();
+  assert.strictEqual(menu.hidden, true);
+  assert.strictEqual(gear.getAttribute("aria-expanded"), "false");
 });
 
 test("un grupo sin icono muestra sus iniciales y su color; con icono, el icono", async () => {
