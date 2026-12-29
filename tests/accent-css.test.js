@@ -12,6 +12,7 @@ const { loadDom, loadOptionsDom } = require("./helpers/load-dom");
 const {
   CHANNEL_URL,
   GUIDE_HTML,
+  MINI_GUIDE_HTML,
   makeGroup,
   groupsStore,
 } = require("./helpers/youtube-fixtures");
@@ -25,6 +26,10 @@ const UI_EXCEPTIONS = [
   // ADR 0041: el bullet usa zoom y flecha, no el acento
   ".youtube-groups__guide-bullet",
 ];
+
+// ADR 0057: los dos paneles usan el hover de YouTube, no el acento.
+const PANEL_FILES = ["guide-section.css", "mini-guide.css"];
+const PANEL_HOVER = "var(--yg-guide-hover";
 
 // Un troceo por "}" basta: estos ficheros no anidan reglas salvo @media y
 // @keyframes, que no contienen :hover.
@@ -63,11 +68,13 @@ function hasAccentHover(rules, family) {
   );
 }
 
-test("toda regla :hover de ui/*.css usa el color de acento salvo las excepciones", () => {
+test("toda regla :hover de ui/*.css usa el color de acento, o el de YouTube en los paneles, salvo las excepciones", () => {
   const offenders = uiRules().filter(
     (rule) =>
       rule.selector.includes(":hover") &&
-      !rule.body.includes("var(--yg-accent") &&
+      !rule.body.includes(
+        PANEL_FILES.includes(rule.file) ? PANEL_HOVER : "var(--yg-accent",
+      ) &&
       !UI_EXCEPTIONS.some((exception) => rule.selector.includes(exception)),
   );
   assert.deepStrictEqual(
@@ -81,7 +88,6 @@ test("cada familia de botones de ui/*.css tiene hover con el color de acento", (
   const families = [
     ".action-button",
     ".mini-action-button",
-    ".youtube-groups__guide-item",
     ".youtube-groups__icon-button",
     ".youtube-groups__text-button",
     ".youtube-groups__toast-action",
@@ -143,15 +149,16 @@ const DOM_EXCEPTIONS = [
 ];
 
 /**
- * Selectores de las reglas :hover con acento, sin los pseudo-estados de
+ * Selectores de las reglas :hover con un color, sin los pseudo-estados de
  * interacción, para comprobar con `matches` qué elementos cubren.
  * @param {string[]} files - Ficheros CSS relativos a la raíz.
+ * @param {string} [color] - Variable que debe usar la regla.
  * @returns {string[]} Selectores sin `:hover` ni `:not(:disabled)`.
  */
-function accentHoverSelectors(files) {
+function hoverSelectors(files, color = "var(--yg-accent") {
   return files
     .flatMap((file) => parseRules(file))
-    .filter((rule) => rule.body.includes("var(--yg-accent"))
+    .filter((rule) => rule.body.includes(color))
     .flatMap((rule) => rule.selector.split(","))
     .map((part) => part.trim())
     .filter((part) => part.includes(":hover"))
@@ -164,9 +171,9 @@ function accentHoverSelectors(files) {
 }
 
 /**
- * Devuelve los botones que ninguna regla :hover con acento cubre.
+ * Devuelve los botones que ninguna de esas reglas :hover cubre.
  * @param {Element[]} buttons - Botones del DOM cargado.
- * @param {string[]} selectors - Selectores de accentHoverSelectors.
+ * @param {string[]} selectors - Selectores de hoverSelectors.
  * @returns {string[]} Descripción de cada botón sin cubrir.
  */
 function uncovered(buttons, selectors) {
@@ -206,11 +213,11 @@ test("todo botón de la página de opciones tiene hover con acento", async () =>
   await dom.flush();
   const buttons = [...dom.document.querySelectorAll("button")];
   assert.ok(buttons.length > 10);
-  const selectors = accentHoverSelectors(["options/options.css"]);
+  const selectors = hoverSelectors(["options/options.css"]);
   assert.deepStrictEqual(uncovered(buttons, selectors), []);
 });
 
-test("todo botón de la guía, con su formulario abierto, tiene hover con acento", async () => {
+test("todo botón de los dos paneles tiene el hover y los bordes redondos de YouTube", async () => {
   const store = groupsStore([
     makeGroup("A", {
       channels: [{ name: "Canal", url: CHANNEL_URL }],
@@ -218,18 +225,32 @@ test("todo botón de la guía, con su formulario abierto, tiene hover con acento
     }),
     makeGroup("B"),
   ]);
-  const dom = loadDom({ html: GUIDE_HTML, store });
+  const dom = loadDom({ html: GUIDE_HTML + MINI_GUIDE_HTML, store });
   await dom.flush();
   dom.document.querySelector(".youtube-groups__guide-create").click();
   const buttons = [
-    ...dom.document.querySelectorAll("#youtube-groups-guide button"),
+    ...dom.document.querySelectorAll(
+      "#youtube-groups-guide button, #youtube-groups-mini-guide button",
+    ),
   ];
-  assert.ok(
-    buttons.some((b) => b.className === "youtube-groups__guide-form-save"),
+  for (const name of [
+    "youtube-groups__guide-form-save",
+    "youtube-groups__mini-guide-group",
+  ]) {
+    assert.ok(
+      buttons.some((b) => b.className === name),
+      name,
+    );
+  }
+  const files = PANEL_FILES.map((file) => `ui/${file}`);
+  assert.deepStrictEqual(
+    uncovered(buttons, hoverSelectors(files, PANEL_HOVER)),
+    [],
   );
-  const files = fs
-    .readdirSync(path.join(ROOT, "ui"))
-    .filter((file) => file.endsWith(".css"))
-    .map((file) => `ui/${file}`);
-  assert.deepStrictEqual(uncovered(buttons, accentHoverSelectors(files)), []);
+
+  const round = files
+    .flatMap((file) => parseRules(file))
+    .filter((rule) => rule.body.includes("border-radius: 9999px"))
+    .map((rule) => rule.selector);
+  assert.deepStrictEqual(uncovered(buttons, round), []);
 });

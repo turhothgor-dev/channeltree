@@ -39,7 +39,8 @@
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9999px;
+  transition: var(--yg-guide-transition);
   cursor: pointer;
   font: inherit;
 }
@@ -52,10 +53,11 @@ html[dark] .youtube-groups__mini-guide-group--active {
   background: var(--yt-spec-badge-chip-background, #272727);
 }
 
-.youtube-groups__mini-guide-group:hover,
-html[dark] .youtube-groups__mini-guide-group:hover {
-  color: var(--yg-accent-text, #ffffff);
-  background: var(--yg-accent, #1a73e8);
+/* Mismo hover que los iconos de YouTube; las variables, en guide-section.css. */
+.youtube-groups__mini-guide-group:not(
+    .youtube-groups__mini-guide-group--active
+  ):hover {
+  background: var(--yg-guide-hover);
 }
 
 .youtube-groups__mini-guide-group:focus-visible {
@@ -104,10 +106,4 @@ html[dark] .youtube-groups__mini-guide-group:focus-visible {
   font-weight: 700;
   line-height: 16px;
   text-align: center;
-}
-
-/* Colores invertidos: el fondo del botón ya es el de acento. */
-.youtube-groups__mini-guide-group:hover .youtube-groups__mini-guide-count {
-  color: var(--yg-accent, #1a73e8);
-  background: var(--yg-accent-text, #ffffff);
 }

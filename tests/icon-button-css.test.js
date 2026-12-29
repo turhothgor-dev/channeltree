@@ -128,7 +128,7 @@ test("las clases propias de la página de opciones no redeclaran caja, borde ni 
   assert.deepStrictEqual(offenders, []);
 });
 
-test("los botones de texto del formulario de la guía miden 36px y radio 10px", () => {
+test("los botones de texto del formulario de la guía miden 36px y son redondos", () => {
   for (const hook of ["form-icon", "form-save", "form-cancel"]) {
     const selectors = [`.youtube-groups__guide-${hook}`];
     const found = uiRules().filter(
@@ -143,7 +143,7 @@ test("los botones de texto del formulario de la guía miden 36px y radio 10px", 
       found.every(
         (r) =>
           r.body.includes("height: 36px") &&
-          r.body.includes("border-radius: 10px"),
+          r.body.includes("border-radius: 9999px"),
       ),
       hook,
     );

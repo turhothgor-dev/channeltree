@@ -1,6 +1,35 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Javier López Diego */
 
+/* Hover de YouTube en sus dos guías, medido el 2026-12-29 (ADR 0057). El doble
+   de velo es para los botones que ya tienen fondo. También lo usa mini-guide.css. */
+.youtube-groups__guide,
+.youtube-groups__mini-guide {
+  --yg-guide-text: var(--yt-spec-text-primary, #0f0f0f);
+  --yg-guide-hover: rgba(0, 0, 0, 0.05);
+  --yg-guide-hover-strong: rgba(0, 0, 0, 0.1);
+  --yg-guide-transition: background-color 0.4s cubic-bezier(0.25, 1, 0.8, 1);
+}
+
+html[dark] .youtube-groups__guide,
+html[dark] .youtube-groups__mini-guide {
+  --yg-guide-text: var(--yt-spec-text-primary, #f1f1f1);
+  --yg-guide-hover: rgba(255, 255, 255, 0.1);
+  --yg-guide-hover-strong: rgba(255, 255, 255, 0.2);
+}
+
+.youtube-groups__guide .youtube-groups__icon-button,
+.youtube-groups__mini-guide .youtube-groups__icon-button {
+  border-radius: 9999px;
+  transition: var(--yg-guide-transition);
+}
+
+.youtube-groups__guide .youtube-groups__icon-button:not(:disabled):hover,
+.youtube-groups__mini-guide .youtube-groups__icon-button:not(:disabled):hover {
+  color: var(--yg-guide-text);
+  background: var(--yg-guide-hover-strong);
+}
+
 /* Sección "ChannelTree" dentro de la guía de YouTube */
 .youtube-groups__guide {
   padding: 4px 8px 12px;
@@ -57,10 +86,11 @@
   padding: 0 12px;
   box-sizing: border-box;
   color: var(--yt-spec-text-primary, #0f0f0f);
-  border-radius: 10px;
+  border-radius: 9999px;
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
+  transition: var(--yg-guide-transition);
 }
 
 .youtube-groups__guide-subscriptions[hidden] {
@@ -71,10 +101,8 @@ html[dark] .youtube-groups__guide-subscriptions {
   color: var(--yt-spec-text-primary, #f1f1f1);
 }
 
-.youtube-groups__guide-subscriptions:hover,
-html[dark] .youtube-groups__guide-subscriptions:hover {
-  color: var(--yg-accent-text, #ffffff);
-  background: var(--yg-accent, #1a73e8);
+.youtube-groups__guide-subscriptions:hover {
+  background: var(--yg-guide-hover);
 }
 
 .youtube-groups__guide-subscriptions:focus-visible {
@@ -86,12 +114,10 @@ html[dark] .youtube-groups__guide-subscriptions:focus-visible {
   outline-color: var(--yt-spec-call-to-action, #3ea6ff);
 }
 
-/* Hover con el color de acento (ADR 0040). */
 .youtube-groups__guide-form-icon:not(:disabled):hover,
 .youtube-groups__guide-form-save:not(:disabled):hover,
 .youtube-groups__guide-form-cancel:not(:disabled):hover {
-  color: var(--yg-accent-text, #ffffff);
-  background: var(--yg-accent, #1a73e8);
+  background: var(--yg-guide-hover-strong);
 }
 
 .youtube-groups__guide-viewport {
@@ -195,7 +221,8 @@ html[dark] .youtube-groups__guide-subscriptions:focus-visible {
   color: var(--yt-spec-text-primary, #0f0f0f);
   background: var(--yt-spec-badge-chip-background, #f2f2f2);
   border: 0;
-  border-radius: 10px;
+  border-radius: 9999px;
+  transition: var(--yg-guide-transition);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
@@ -226,7 +253,8 @@ html[dark] .youtube-groups__guide-form-icon {
   color: var(--yt-spec-text-primary, #0f0f0f);
   background: var(--yt-spec-badge-chip-background, #f2f2f2);
   border: 0;
-  border-radius: 10px;
+  border-radius: 9999px;
+  transition: var(--yg-guide-transition);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
@@ -274,7 +302,7 @@ html[dark] .youtube-groups__guide-form-cancel {
   color: inherit;
   background: transparent;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9999px;
   font: inherit;
 }
 
@@ -395,7 +423,8 @@ html[dark] .youtube-groups__guide-ungrouped {
   text-align: left;
   background: transparent;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9999px;
+  transition: var(--yg-guide-transition);
   cursor: pointer;
   font: inherit;
   font-size: 14px;
@@ -406,8 +435,7 @@ html[dark] .youtube-groups__guide-ungrouped {
 }
 
 .youtube-groups__guide-item:not([aria-pressed="true"]):not(:disabled):hover {
-  color: var(--yg-accent-text, #ffffff);
-  background: var(--yg-accent, #1a73e8);
+  background: var(--yg-guide-hover);
 }
 
 .youtube-groups__guide-item[aria-pressed="true"] {
