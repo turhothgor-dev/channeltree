@@ -7,6 +7,14 @@ Todos los cambios relevantes de ChannelTree se anotan en este fichero.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Añadido
+
+- **Grupos en el panel colapsado de YouTube**: un icono por grupo, o sus dos primeras letras si no tiene, con los vídeos
+  nuevos y un botón para quitar el filtro.
+- "Suscripciones", en el panel completo, abre la página de suscripciones sin filtro.
+
 ## [1.1.1] - 2026-12-29
 
 ### Añadido
