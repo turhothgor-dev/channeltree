@@ -5,6 +5,7 @@
 - Amplía: [0010](0010-seccion-en-la-guia-de-youtube-fija.md) y [0012](0012-guia-fija-solo-en-suscripciones.md) (la
   sección ya no está solo en la guía completa)
 - Modifica: [0044](0044-cabecera-de-la-guia-en-tres-filas.md) (punto 3: «Suscripciones» pasa a ser un enlace)
+- Modificado por: [0057](0057-panel-de-youtube-sin-fijar.md) (puntos 1 y 5, y la consecuencia sobre suscripciones)
 
 ## Contexto
 

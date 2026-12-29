@@ -1,6 +1,6 @@
 # 0012 · Guía fija solo en /feed/subscriptions
 
-- Estado: aceptada
+- Estado: sustituida por [0057](0057-panel-de-youtube-sin-fijar.md)
 - Fecha: 2026-11-15
 - Modifica: [0010](0010-seccion-en-la-guia-de-youtube-fija.md) (puntos 2 y 4 y Consecuencias)
 - Ampliada por: [0056](0056-barra-de-grupos-en-la-guia-colapsada.md) (grupos también en la guía colapsada)

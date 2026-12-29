@@ -4,6 +4,7 @@
 - Fecha: 2026-11-23
 - Modifica: [0003](0003-formato-almacenamiento-ajustes.md) (nuevo campo opcional `accentColor`, sin subir `version`) y
   [0032](0032-ajustes-en-el-menu-y-sin-reproducir-grupo.md) (Ajustes del menú de la guía añade "Color de acento")
+- Modificado por: [0057](0057-panel-de-youtube-sin-fijar.md) (los paneles usan el hover de YouTube, no el acento)
 
 ## Contexto
 

@@ -37,6 +37,9 @@ cada uno está en su ADR.
   propio en Firefox. **Implementado** (2026-12-29). Planes: `2026-12-29-iconos-manifiesto`
 - **Panel colapsado de YouTube**: mostrar los grupos también cuando YouTube colapsa su panel lateral, y abrir
   Suscripciones desde ChannelTree. **Implementado** (2026-12-29). Planes: `2026-12-29-guia-colapsada`
+- **Panel de YouTube en Suscripciones**: dejar el panel como lo tenga YouTube, con ChannelTree debajo de sus opciones y con
+  su mismo aspecto, y completar el panel colapsado con «Sin grupo» y las opciones. Planes:
+  `2026-12-29-panel-en-suscripciones`
 - **Terminar la adopción del estándar**: decidir si los ficheros del kit se versionan, corregir lo que `AGENTS.md` cita y
   ya no es cierto y archivar los planes cerrados. Informe en el plan `2026-12-29-adoptar-estandar`.
 
