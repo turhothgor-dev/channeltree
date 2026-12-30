@@ -7,7 +7,7 @@ Todos los cambios relevantes de ChannelTree se anotan en este fichero.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [1.3.1] - 2026-12-30
 
 ### Corregido
 
