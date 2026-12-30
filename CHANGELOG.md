@@ -7,6 +7,14 @@ Todos los cambios relevantes de ChannelTree se anotan en este fichero.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Corregido
+
+- **Una sola fecha en la sincronización**: Opciones muestra la de la última modificación sincronizada, incluidos los
+  vídeos vistos y los nuevos, en el estado y al activar en otro equipo. Antes enseñaba el último envío y la última
+  recepción de los grupos y ajustes, que no cambiaban al marcar vídeos como vistos.
+
 ## [1.3.0] - 2026-12-30
 
 ### Añadido

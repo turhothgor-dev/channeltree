@@ -123,13 +123,13 @@ const YouTubeGroupsSyncSection = (() => {
       let text;
       if (current.status === "ok") {
         const parts = ["Activada."];
-        if (current.lastSentAt !== null) {
-          parts.push(`Último envío: ${formatDate(current.lastSentAt)}.`);
-        }
-        if (current.lastReceivedAt !== null) {
+        if (current.lastChangeAt !== null) {
           parts.push(
-            `Última recepción: ${formatDate(current.lastReceivedAt)}.`,
+            `Última modificación sincronizada: ${formatDate(current.lastChangeAt)}.`,
           );
+        }
+        if (current.dirtySince !== null) {
+          parts.push("Hay cambios pendientes de enviar.");
         }
         text = parts.join(" ");
       } else if (current.status === "too-big") {
@@ -255,13 +255,17 @@ const YouTubeGroupsSyncSection = (() => {
         button.addEventListener("click", onClick);
         return button;
       };
+      const date = Number.isFinite(remoteUpdatedAt)
+        ? `última modificación: ${formatDate(remoteUpdatedAt)}`
+        : "fecha desconocida";
       choiceEl.replaceChildren(
         el(
           "p",
           "options__channels-summary",
-          "Ya hay datos sincronizados de otro dispositivo " +
-            `(${Number.isFinite(remoteUpdatedAt) ? formatDate(remoteUpdatedAt) : "fecha desconocida"}). ` +
-            "¿Cuáles quieres conservar?",
+          `Ya hay datos sincronizados de otro dispositivo (${date}). ` +
+            "¿Qué grupos, ajustes y canales ocultos quieres conservar? Los " +
+            "vídeos vistos de los dos equipos se suman con cualquiera de las " +
+            "dos opciones.",
         ),
         makeButton("Traer los sincronizados", () => run(() => enable("pull"))),
         makeButton("Enviar los de este dispositivo", () =>

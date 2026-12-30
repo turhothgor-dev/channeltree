@@ -62,6 +62,14 @@ const buttons = (dom) =>
       "#sincronizacion .options__sync-choice button",
     ),
   ].map((button) => button.textContent);
+const formatDate = (ms) => new Date(ms).toLocaleString("es");
+const choiceText = (dom) =>
+  dom.document.querySelector("#sincronizacion .options__sync-choice p")
+    .textContent;
+const choiceQuestion = (date, prefix = "última modificación: ") =>
+  `Ya hay datos sincronizados de otro dispositivo (${prefix}${date}). ` +
+  "¿Qué grupos, ajustes y canales ocultos quieres conservar? Los vídeos " +
+  "vistos de los dos equipos se suman con cualquiera de las dos opciones.";
 
 test("desactivada: casilla sin marcar, estado y ocupación", async () => {
   const dom = await load(() => statusResponse());
@@ -91,12 +99,14 @@ test("la sección dice qué se sincroniza y que los vídeos por fila no", async 
   );
 });
 
-test("activada: muestra las fechas de envío y recepción", async () => {
+test("activada: muestra solo la fecha de la última modificación", async () => {
   const dom = await load(() =>
     statusResponse({
       enabled: true,
       status: "ok",
-      lastSentAt: 1700000000000,
+      lastSentAt: 1600000000000,
+      lastReceivedAt: 1650000000000,
+      lastChangeAt: 1700000000000,
     }),
   );
 
@@ -104,8 +114,59 @@ test("activada: muestra las fechas de envío y recepción", async () => {
     dom.document.getElementById("options-sync-enabled").checked,
     true,
   );
-  assert.match(statusText(dom), /^Activada\. Último envío: /);
-  assert.doesNotMatch(statusText(dom), /Última recepción/);
+  assert.strictEqual(
+    statusText(dom),
+    `Activada. Última modificación sincronizada: ${formatDate(1700000000000)}. ` +
+      "Ocupan 1,2 KB de 95,0 KB.",
+  );
+});
+
+test("activada sin fecha: se omite la frase", async () => {
+  const dom = await load(() =>
+    statusResponse({
+      enabled: true,
+      status: "ok",
+      lastSentAt: 1600000000000,
+      lastReceivedAt: 1650000000000,
+    }),
+  );
+
+  assert.strictEqual(statusText(dom), "Activada. Ocupan 1,2 KB de 95,0 KB.");
+});
+
+test("con cambios sin enviar lo dice tras la fecha", async () => {
+  const dom = await load(() =>
+    statusResponse({
+      enabled: true,
+      status: "ok",
+      lastChangeAt: 1700000000000,
+      dirtySince: 1700000000000,
+    }),
+  );
+
+  assert.strictEqual(
+    statusText(dom),
+    `Activada. Última modificación sincronizada: ${formatDate(1700000000000)}. ` +
+      "Hay cambios pendientes de enviar. Ocupan 1,2 KB de 95,0 KB.",
+  );
+});
+
+test("un lastChangeAt nuevo repinta la fecha sin aviso", async () => {
+  const state = {
+    enabled: true,
+    status: "ok",
+    lastReceivedAt: 1000,
+    lastChangeAt: 1700000000000,
+  };
+  const dom = await load(() => statusResponse(state));
+
+  await dom.browser.storage.local.set({
+    youtubeSync: { version: 1, ...state, lastChangeAt: 1700000100000 },
+  });
+  await dom.flush();
+
+  assert.ok(statusText(dom).includes(formatDate(1700000100000)));
+  assert.strictEqual(noticeText(dom), "");
 });
 
 test("marcar envía enable y avisa de que se ha activado", async () => {
@@ -141,9 +202,9 @@ test("choose muestra los tres botones y Traer envía enable con pull", async () 
     "Enviar los de este dispositivo",
     "Cancelar",
   ]);
-  assert.match(
-    dom.document.querySelector(".options__sync-choice").textContent,
-    /Ya hay datos sincronizados de otro dispositivo \(.+\)\. ¿Cuáles quieres conservar\?/,
+  assert.strictEqual(
+    choiceText(dom),
+    choiceQuestion(formatDate(1700000000000)),
   );
 
   dom.document
@@ -162,6 +223,17 @@ test("choose muestra los tres botones y Traer envía enable con pull", async () 
     true,
   );
   assert.deepStrictEqual(buttons(dom), []);
+});
+
+test("la elección sin fecha dice que no se conoce", async () => {
+  const dom = await load((message) =>
+    message.action === "enable"
+      ? { result: "choose", remoteUpdatedAt: null }
+      : statusResponse(),
+  );
+  await toggle(dom, true);
+
+  assert.strictEqual(choiceText(dom), choiceQuestion("fecha desconocida", ""));
 });
 
 test("Enviar los de este dispositivo envía enable con push", async () => {
