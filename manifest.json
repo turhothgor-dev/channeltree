@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ChannelTree: YouTube Subscriptions & Groups",
   "short_name": "ChannelTree",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Organiza tus suscripciones de YouTube en grupos y subgrupos y filtra sus vídeos por grupo.",
   "icons": {
     "32": "icons/channeltree-32.png",
