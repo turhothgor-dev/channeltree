@@ -356,6 +356,32 @@ const YouTubeGroupsActivitySync = (() => {
   }
 
   /**
+   * Cambio más reciente que hay en las partes de storage.sync: vistos y
+   * desmarcados, vídeos observados y visitas a grupos. Las marcas posteriores a
+   * `now` (un equipo con el reloj adelantado) no cuentan.
+   * @param {Object} all Resultado de `sync.get(null)`.
+   * @param {number} now Marca de tiempo en ms.
+   * @returns {number|null} Ms, o null si no hay ninguna.
+   */
+  function getLastChange(all, now) {
+    const { watched, videos, visits } = readRemote(all, now);
+    let last = 0;
+    const add = (ms) => {
+      if (ms <= now && ms > last) {
+        last = ms;
+      }
+    };
+    for (const { at } of watched.values()) {
+      add(at);
+    }
+    for (const { seenAt } of videos.values()) {
+      add(seenAt);
+    }
+    Object.values(visits).forEach(add);
+    return last || null;
+  }
+
+  /**
    * Bytes disponibles para cada parte: lo que dejan libre los grupos, a partes
    * iguales. Sale solo de lo que hay en storage.sync, así que todos los equipos
    * calculan lo mismo.
@@ -588,5 +614,6 @@ const YouTubeGroupsActivitySync = (() => {
     mergeWatched,
     mergeNewVideos,
     getPartLimit,
+    getLastChange,
   };
 })();

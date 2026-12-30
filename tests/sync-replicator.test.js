@@ -464,11 +464,14 @@ test("enable con réplica ajena distinta pide elegir y sigue desactivada", async
     mock,
     replicator,
     store,
+    setClock,
     YouTubeGroupsSync: S,
   } = setup({
     enabled: false,
   });
   mock.inject(remoteItems(S, "dev-b", 9000));
+  // La fecha de la réplica no puede ser futura: se ignoraría.
+  setClock(10000);
 
   const result = await replicator.handleMessage({
     type: "youtube-groups:sync",

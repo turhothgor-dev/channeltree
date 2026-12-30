@@ -613,6 +613,50 @@ const YouTubeGroupsSync = (() => {
     const locked = (fn) =>
       YouTubeGroupsStorage.withLock("youtubeSync:engine", fn);
 
+    /**
+     * Fecha de la última modificación sincronizada: la más reciente entre los
+     * grupos y las partes de actividad. Sale solo de storage.sync, así que todos
+     * los equipos calculan la misma.
+     *
+     * @returns {Promise<number|null|undefined>} Ms, null si no hay ninguna o
+     *   undefined si no se ha podido calcular.
+     */
+    async function readLastChange(area) {
+      try {
+        const all = await area.get(null);
+        const time = now();
+        const { status, meta } = readReplica(all);
+        const groups =
+          status === "ok" && meta.updatedAt <= time ? meta.updatedAt : null;
+        const parts = activity ? activity.getLastChange(all, time) : null;
+        const dates = [groups, parts].filter((date) => date !== null);
+        return dates.length > 0 ? Math.max(...dates) : null;
+      } catch (error) {
+        console.error("Error al calcular la fecha de sincronización:", error);
+        return undefined;
+      }
+    }
+
+    /** Guarda `lastChangeAt` si cambia. Un fallo no afecta a la sincronización. */
+    async function refreshLastChange() {
+      const area = getArea();
+      if (!area) {
+        return;
+      }
+      try {
+        const state = await YouTubeGroupsStorage.getSyncState();
+        if (!state.enabled) {
+          return;
+        }
+        const lastChangeAt = await readLastChange(area);
+        if (lastChangeAt !== undefined && lastChangeAt !== state.lastChangeAt) {
+          await updateState({ lastChangeAt });
+        }
+      } catch (error) {
+        console.error("Error al guardar la fecha de sincronización:", error);
+      }
+    }
+
     const cancelTimer = () => {
       if (timer !== null) {
         clearTimer(timer);
@@ -628,6 +672,7 @@ const YouTubeGroupsSync = (() => {
           const state = await YouTubeGroupsStorage.getSyncState();
           if (state.enabled) {
             await push({ now });
+            await refreshLastChange();
           }
         }).catch((error) => {
           console.error("Error al sincronizar:", error);
@@ -659,7 +704,10 @@ const YouTubeGroupsSync = (() => {
       }
       activityTimer = setTimer(() => {
         activityTimer = null;
-        locked(runActivity);
+        locked(async () => {
+          await runActivity();
+          await refreshLastChange();
+        });
       }, DEBOUNCE_MS);
     };
 
@@ -766,6 +814,7 @@ const YouTubeGroupsSync = (() => {
             if (hasActivity) {
               await runActivity();
             }
+            await refreshLastChange();
           };
         }
       }
@@ -781,6 +830,7 @@ const YouTubeGroupsSync = (() => {
       return locked(async () => {
         await reconcileGroups();
         await runActivity();
+        await refreshLastChange();
       });
     }
 
@@ -862,7 +912,10 @@ const YouTubeGroupsSync = (() => {
       if (replica.status === "ok" && replica.meta.deviceId !== deviceId) {
         const { hash } = await buildLocalPayload();
         if (replica.contentHash !== hash) {
-          return { result: "choose", remoteUpdatedAt: replica.meta.updatedAt };
+          return {
+            result: "choose",
+            remoteUpdatedAt: (await readLastChange(area)) ?? null,
+          };
         }
         await updateState({
           enabled: true,
@@ -909,6 +962,9 @@ const YouTubeGroupsSync = (() => {
               // Al activar se suman los vistos de los dos lados (ADR 0058).
               await activity.reset();
               await runActivity();
+            }
+            if (response.result === "enabled") {
+              await refreshLastChange();
             }
             return response;
           }).catch((error) => ({

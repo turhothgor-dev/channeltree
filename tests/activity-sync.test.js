@@ -400,6 +400,7 @@ test("los límites: las partes caben junto a unos grupos grandes", async () => {
 function makeReplicator(device) {
   const timers = new Map();
   let next = 1;
+  let clock = NOW;
   const replicator = device.YouTubeGroupsSync.createReplicator({
     setTimer: (fn) => {
       timers.set(next, fn);
@@ -407,12 +408,15 @@ function makeReplicator(device) {
       return next - 1;
     },
     clearTimer: (id) => timers.delete(id),
-    now: () => NOW,
+    now: () => clock,
     activity: device.YouTubeGroupsActivitySync,
   });
   return {
     ...replicator,
     timers,
+    setClock: (value) => {
+      clock = value;
+    },
     async fire() {
       const pending = [...timers.values()];
       timers.clear();
@@ -500,6 +504,154 @@ test("los grupos tienen prioridad: las partes se quitan y se rehacen más peque�
   const after = mock.data["ygActivity:w0"].length;
   assert.ok(after > 0 && after < before, `${before} -> ${after}`);
   assert.strictEqual(a.watchedIds().length, 4000);
+});
+
+test("getLastChange da la marca más reciente de cada tipo de dato", () => {
+  const { YouTubeGroupsActivitySync: A } = loadModules();
+  const at = (ms) => ms.toString(36).padStart(8, "0");
+  const watched = (flag, ms) => `${flag}${videoId(1)}${at(ms)}`;
+  const entry = (seenAt) => ["/@canala", seenAt, seenAt - HOUR];
+  const all = {
+    "ygActivity:w0": watched("1", NOW - 3000),
+    "ygActivity:v0": { [videoId(2)]: entry(NOW - 2000) },
+    "ygActivity:a": { since: NOW, visits: { padre: NOW - 1000 } },
+  };
+
+  assert.strictEqual(A.getLastChange(all, NOW), NOW - 1000);
+  delete all["ygActivity:a"];
+  assert.strictEqual(A.getLastChange(all, NOW), NOW - 2000);
+  delete all["ygActivity:v0"];
+  assert.strictEqual(A.getLastChange(all, NOW), NOW - 3000);
+  all["ygActivity:w0"] = watched("0", NOW - 500);
+  assert.strictEqual(A.getLastChange(all, NOW), NOW - 500);
+});
+
+test("getLastChange ignora las marcas futuras y las partes no válidas", () => {
+  const { YouTubeGroupsActivitySync: A } = loadModules();
+  const at = (ms) => ms.toString(36).padStart(8, "0");
+
+  assert.strictEqual(A.getLastChange({}, NOW), null);
+  assert.strictEqual(
+    A.getLastChange(
+      {
+        "ygActivity:w0": `1${videoId(1)}${at(NOW + 1)}`,
+        "ygActivity:w1": "basura",
+        "ygActivity:w2": `1${videoId(2)}${at(0)}`,
+        "ygActivity:v0": { [videoId(3)]: ["/@canala", NOW + 1, NOW] },
+        "ygActivity:v1": { [videoId(4)]: ["/@canala", "ayer", NOW] },
+        "ygActivity:v2": 7,
+        "ygActivity:a": { since: NOW, visits: { padre: NOW + 1, otro: "x" } },
+      },
+      NOW,
+    ),
+    null,
+  );
+});
+
+test("marcar y desmarcar un visto adelanta lastChangeAt sin tocar lastReceivedAt", async () => {
+  const mock = createSyncArea();
+  const a = makeDevice(mock);
+  const replicator = makeReplicator(a);
+  replicator.setClock(NOW - DAY);
+  await replicator.reconcile();
+  assert.strictEqual(a.store.youtubeSync.lastChangeAt, NOW - DAY);
+  replicator.setClock(NOW);
+
+  await a.mark(videoId(1), NOW - 1000);
+  await replicator.onStorageChanged({ youtubeWatched: {} }, "local");
+  await replicator.fire();
+  assert.strictEqual(a.store.youtubeSync.lastChangeAt, NOW - 1000);
+
+  replicator.setClock(NOW + 5000);
+  await a.unmark(videoId(1));
+  await replicator.onStorageChanged({ youtubeWatched: {} }, "local");
+  await replicator.fire();
+  assert.strictEqual(a.store.youtubeSync.lastChangeAt, NOW + 5000);
+  assert.strictEqual(a.store.youtubeSync.lastReceivedAt ?? null, null);
+});
+
+test("dos equipos sincronizados acaban con la misma fecha y sin cambios no escriben", async () => {
+  const mock = createSyncArea();
+  const a = makeDevice(mock, { watched: { [videoId(1)]: { watchedAt: 10 } } });
+  const b = makeDevice(mock, {
+    watched: { [videoId(2)]: { watchedAt: NOW - 1000 } },
+    deviceId: "y",
+  });
+  const ra = makeReplicator(a);
+  const rb = makeReplicator(b);
+  for (const replicator of [ra, rb, ra]) {
+    await replicator.reconcile();
+  }
+
+  assert.strictEqual(
+    a.store.youtubeSync.lastChangeAt,
+    b.store.youtubeSync.lastChangeAt,
+  );
+  assert.ok(a.store.youtubeSync.lastChangeAt >= NOW - 1000);
+
+  const state = a.store.youtubeSync;
+  const sets = mock.calls.set;
+  await ra.reconcile();
+  assert.strictEqual(a.store.youtubeSync, state, "no reescribe el estado");
+  assert.strictEqual(mock.calls.set, sets);
+});
+
+test("la elección al activar devuelve la fecha de un visto posterior a los grupos", async () => {
+  const mock = createSyncArea();
+  const a = makeDevice(mock);
+  await a.YouTubeGroupsSync.push({ force: true, now: () => NOW - DAY });
+  await a.mark(videoId(1), NOW - 1000);
+  await a.run();
+  const b = makeDevice(mock, {
+    groups: [],
+    enabled: false,
+    deviceId: "y",
+  });
+
+  const response = await makeReplicator(b).handleMessage({
+    type: "youtube-groups:sync",
+    action: "enable",
+  });
+
+  assert.deepStrictEqual(plain(response), {
+    result: "choose",
+    remoteUpdatedAt: NOW - 1000,
+  });
+});
+
+test("un estado sin lastChangeAt se lee con null y se rellena al conciliar", async () => {
+  const mock = createSyncArea();
+  const a = makeDevice(mock);
+  assert.strictEqual(
+    (await a.YouTubeGroupsStorage.getSyncState()).lastChangeAt,
+    null,
+  );
+
+  await makeReplicator(a).reconcile();
+
+  assert.strictEqual(a.store.youtubeSync.lastChangeAt, NOW);
+});
+
+test("un fallo al calcular la fecha no afecta a la sincronización", async () => {
+  const mock = createSyncArea();
+  const a = makeDevice(mock, {
+    watched: { [videoId(1)]: { watchedAt: 10 } },
+  });
+  let attempts = 0;
+  a.YouTubeGroupsActivitySync.getLastChange = () => {
+    attempts += 1;
+    throw new Error("sin fecha");
+  };
+
+  await makeReplicator(a).reconcile();
+
+  assert.strictEqual(attempts, 1);
+  assert.strictEqual(a.store.youtubeSync.lastChangeAt ?? null, null);
+  assert.strictEqual(a.store.youtubeSync.status, "ok");
+  assert.ok(mock.data["ygSync:meta"]);
+  assert.ok(
+    Object.keys(mock.data).some((key) => key.startsWith("ygActivity:")),
+  );
 });
 
 test("un fallo de los vistos no cambia el estado de la sincronización", async () => {

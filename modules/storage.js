@@ -200,8 +200,8 @@ const YouTubeGroupsStorage = (() => {
    * Cada campo con tipo incorrecto toma su valor por defecto.
    * @param {*} data Valor guardado bajo la clave de sincronización.
    * @returns {{enabled: boolean, deviceId: (string|null), lastHash: (string|null), lastSentAt: (number|null),
-   *   lastReceivedAt: (number|null), dirtySince: (number|null), status: string, bytes: (number|null),
-   *   error: string}} Estado completo; el de por defecto si el formato no es válido.
+   *   lastReceivedAt: (number|null), lastChangeAt: (number|null), dirtySince: (number|null), status: string,
+   *   bytes: (number|null), error: string}} Estado completo; el de por defecto si el formato no es válido.
    */
   function readSyncValue(data) {
     const valid = isPlainObject(data);
@@ -215,6 +215,7 @@ const YouTubeGroupsStorage = (() => {
       lastHash: valid ? text(data.lastHash) : null,
       lastSentAt: valid ? number(data.lastSentAt) : null,
       lastReceivedAt: valid ? number(data.lastReceivedAt) : null,
+      lastChangeAt: valid ? number(data.lastChangeAt) : null,
       dirtySince: valid ? number(data.dirtySince) : null,
       status:
         valid && SYNC_STATUSES.includes(data.status) ? data.status : "off",
