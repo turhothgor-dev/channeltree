@@ -34,7 +34,8 @@ La primera versión se sube **a mano** por el Developer Hub (sección 5). A part
 
 Este plan no lo genera; lo prepara la persona (o un plan aparte):
 
-- **Icono** de 128 × 128 PNG para la ficha. Recomendado: añadir también `icons` al `manifest.json` (plan aparte).
+- **Icono** de 128 × 128 PNG para la ficha: `icons/channeltree-128.png`. Los PNG de `icons/` salen de
+  `icons/channeltree.svg`: si cambia, se vuelven a generar (`inkscape icons/channeltree.svg -w 128 -h 128 -o …`).
 - **Capturas**: de 1 a 10 (1280 × 800 recomendado) de la guía con grupos, el menú de opciones y la página de
   opciones.
 - **Metadatos**: nombre, resumen (máximo 250 caracteres), descripción, categoría (p. ej. "Fotos, música y vídeos"),

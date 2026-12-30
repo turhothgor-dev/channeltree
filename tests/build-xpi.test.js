@@ -172,6 +172,7 @@ test(
       "THIRD_PARTY_NOTICES.md",
       "icons/",
       "icons/channeltree.svg",
+      "icons/channeltree-128.png",
       "modules/",
       "modules/sync.js",
       "options/options.html",

@@ -71,12 +71,26 @@ test("options_ui y background apuntan a ficheros existentes, sin permisos nuevos
   assert.deepStrictEqual(manifest.permissions, ["storage"]);
 });
 
-test("icons declara 48 y 96, los ficheros existen y el SVG es cuadrado", () => {
+test("icons: los ficheros existen, el SVG es cuadrado y cada PNG mide lo que declara", () => {
   const { icons } = readManifest();
-  assert.deepStrictEqual(Object.keys(icons ?? {}), ["48", "96"]);
-  for (const file of Object.values(icons)) {
+  assert.deepStrictEqual(Object.keys(icons ?? {}), [
+    "32",
+    "48",
+    "64",
+    "96",
+    "128",
+  ]);
+  for (const [size, file] of Object.entries(icons)) {
     const iconFile = path.join(ROOT, file);
     assert.ok(fs.existsSync(iconFile), file);
+    if (file.endsWith(".png")) {
+      const png = fs.readFileSync(iconFile);
+      assert.strictEqual(png.toString("latin1", 1, 4), "PNG", file);
+      // Ancho y alto de la cabecera IHDR.
+      assert.strictEqual(png.readUInt32BE(16), Number(size), file);
+      assert.strictEqual(png.readUInt32BE(20), Number(size), file);
+      continue;
+    }
     const svg = fs.readFileSync(iconFile, "utf8");
     const viewBox = /<svg\b[^>]*\bviewBox="([^"]+)"/.exec(svg)?.[1];
     assert.ok(viewBox, `${file} sin viewBox`);
